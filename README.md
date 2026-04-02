@@ -1,6 +1,29 @@
+```
+  ╔═══════════════════════════════════════════════════════════╗
+  ║                                                           ║
+  ║   ██████╗ ██████╗ ███████╗███████╗██╗██████╗ ██╗ ██████╗  ║
+  ║   ██╔══██╗██╔══██╗██╔════╝██╔════╝██║██╔══██╗██║██╔═══██╗ ║
+  ║   ██████╔╝██████╔╝█████╗  ███████╗██║██║  ██║██║██║   ██║ ║
+  ║   ██╔═══╝ ██╔══██╗██╔══╝  ╚════██║██║██║  ██║██║██║   ██║ ║
+  ║   ██║     ██║  ██║███████╗███████║██║██████╔╝██║╚██████╔╝ ║
+  ║   ╚═╝     ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝╚═════╝ ╚═╝ ╚═════╝  ║
+  ║                                                           ║
+  ║               P I I   P R O T E C T I O N                 ║
+  ║        Local fail-closed scrubbing for agent workflows    ║
+  ║                                                           ║
+  ╚═══════════════════════════════════════════════════════════╝
+```
+
+[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](https://github.com/ARegalado1/presidio-pii-skill)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Agents](https://img.shields.io/badge/agents-Hermes%20%7C%20OpenClaw-orange.svg)]()
+[![Status](https://img.shields.io/badge/status-stable-brightgreen.svg)]()
+
+---
+
 # presidio-pii
 
-Local PII protection skill for OpenClaw.
+Local PII protection skill for Hermes and OpenClaw.
 
 ## Purpose
 
