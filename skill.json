@@ -1,0 +1,25 @@
+{
+  "name": "presidio-pii",
+  "version": "1.0.2",
+  "description": "Local PII protection for OpenClaw agents. Scrubs customer data (names, phones, emails, addresses, credit cards, SSNs) before it reaches any AI model. Uses Microsoft Presidio running as local Docker containers. Supports reversible pseudonymization and fail-closed policy.",
+  "author": "Albert (Sea Cool / Samurai)",
+  "license": "MIT",
+  "tags": ["security", "privacy", "pii", "presidio", "anonymization", "data-protection"],
+  "architecture": {
+    "skill_md_tokens": "~800",
+    "design": "Three scripts: health check, scrub (anonymize), restore (de-anonymize). Mapping files stored locally and deleted after use.",
+    "scripts": 3,
+    "config_files": 1
+  },
+  "dependencies": {
+    "docker": "Colima or Docker Desktop running locally",
+    "containers": [
+      "mcr.microsoft.com/presidio-analyzer:latest (port 5002:3000)",
+      "mcr.microsoft.com/presidio-anonymizer:latest (port 5001:3000)"
+    ]
+  },
+  "compatibility": {
+    "agents": ["openclaw", "hermes"],
+    "minVersion": "2026.1.0"
+  }
+}
