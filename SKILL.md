@@ -1,7 +1,7 @@
 ---
 name: presidio-pii
-version: 1.0.1
-description: Local PII protection for OpenClaw agents. Scrub customer data before model use, then restore it before delivery.
+version: 1.0.3
+description: Local PII protection for Hermes and OpenClaw agents. Scrub customer data before model use, then restore it before delivery.
 ---
 
 # Presidio PII Protection
@@ -102,5 +102,7 @@ Scripts live in:
 - `scripts/presidio-health.sh`
 - `scripts/presidio-scrub.py`
 - `scripts/presidio-restore.py`
+
+Default mapping files live under `~/.presidio-pii/mappings`. Set `PRESIDIO_MAPPING_DIR` if a profile needs a different or legacy mapping location.
 
 Keep this skill strict, minimal, and local-first.

@@ -4,7 +4,7 @@
 import json, os, sys, time, urllib.request
 
 ANALYZER_URL = os.environ.get("PRESIDIO_ANALYZER_URL", "http://localhost:5002")
-MAPPING_DIR = os.environ.get("PRESIDIO_MAPPING_DIR", os.path.expanduser("~/.openclaw/presidio/mappings"))
+MAPPING_DIR = os.environ.get("PRESIDIO_MAPPING_DIR", os.path.expanduser("~/.presidio-pii/mappings"))
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECOGNIZERS_FILE = os.path.join(SKILL_DIR, "configs", "recognizers.json")
 

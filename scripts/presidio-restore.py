@@ -3,7 +3,7 @@
 
 import json, os, sys
 
-MAPPING_DIR = os.environ.get("PRESIDIO_MAPPING_DIR", os.path.expanduser("~/.openclaw/presidio/mappings"))
+MAPPING_DIR = os.environ.get("PRESIDIO_MAPPING_DIR", os.path.expanduser("~/.presidio-pii/mappings"))
 
 def main():
     keep = "--keep" in sys.argv
