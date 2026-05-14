@@ -1,20 +1,9 @@
-```
-  ╔═══════════════════════════════════════════════════════════╗
-  ║                                                           ║
-  ║   ██████╗ ██████╗ ███████╗███████╗██╗██████╗ ██╗ ██████╗  ║
-  ║   ██╔══██╗██╔══██╗██╔════╝██╔════╝██║██╔══██╗██║██╔═══██╗ ║
-  ║   ██████╔╝██████╔╝█████╗  ███████╗██║██║  ██║██║██║   ██║ ║
-  ║   ██╔═══╝ ██╔══██╗██╔══╝  ╚════██║██║██║  ██║██║██║   ██║ ║
-  ║   ██║     ██║  ██║███████╗███████║██║██████╔╝██║╚██████╔╝ ║
-  ║   ╚═╝     ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝╚═════╝ ╚═╝ ╚═════╝  ║
-  ║                                                           ║
-  ║               P I I   P R O T E C T I O N                 ║
-  ║        Local fail-closed scrubbing for agent workflows    ║
-  ║                                                           ║
-  ╚═══════════════════════════════════════════════════════════╝
-```
+<p align="center">
+  <img src="assets/banner.png" alt="Presidio PII" width="100%">
+</p>
 
-[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](https://github.com/ARegalado1/presidio-pii-skill)
+
+[![Version](https://img.shields.io/badge/version-1.0.3-blue.svg)](https://github.com/ARegalado1/presidio-pii-skill)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Agents](https://img.shields.io/badge/agents-Hermes%20%7C%20OpenClaw-orange.svg)]()
 [![Status](https://img.shields.io/badge/status-stable-brightgreen.svg)]()
@@ -24,6 +13,8 @@
 # presidio-pii
 
 Local PII protection skill for Hermes and OpenClaw.
+
+**Local fail-closed scrubbing for agent workflows.**
 
 ## Purpose
 
@@ -69,7 +60,8 @@ If Presidio is unhealthy, stop. Do not send customer data to any model.
 ## Notes
 
 - Mapping files are local only
-- Default mapping path is `~/.openclaw/presidio/mappings`
+- Default mapping path is `~/.presidio-pii/mappings`
+- Override the mapping path with `PRESIDIO_MAPPING_DIR` when a shared or legacy location is required
 - Restore deletes the mapping unless `--keep` is used
 - Some overlapping detections may use a more general token label while still scrubbing the sensitive value correctly
 - This skill should stay lean, boring, and trustworthy
