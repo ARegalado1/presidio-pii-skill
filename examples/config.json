@@ -1,0 +1,36 @@
+{
+  "_about": "Example user config. Copy to the path shown by `presidio-pii config` and keep only what you change. Keys starting with _ are ignored.",
+
+  "backend": "auto",
+  "presets": [],
+
+  "min_scores": {"PERSON": 0.85, "LOCATION": 0.80, "PHONE_NUMBER": 0.40, "EMAIL_ADDRESS": 0.70},
+  "extra_blocked_entity_types": ["NRP"],
+  "extra_allow_list": ["Acme Corp", "\\bSupport Team\\b"],
+
+  "extra_recognizers": [
+    {
+      "name": "OrderId",
+      "supported_language": "en",
+      "supported_entity": "ORDER_ID",
+      "patterns": [{"name": "order", "regex": "\\bORD-\\d{6}\\b", "score": 0.9}],
+      "context": ["order", "invoice"]
+    },
+    {
+      "name": "CodeNames",
+      "supported_language": "en",
+      "supported_entity": "PROJECT_CODENAME",
+      "deny_list": ["Project Falcon", "Blue Harbor"]
+    }
+  ],
+
+  "gateway": {
+    "port": 5002,
+    "proxy_port": 8787,
+    "skip_entity_types": ["DATE_TIME", "ORGANIZATION"],
+    "upstreams": {
+      "groq": "https://api.groq.com/openai",
+      "ollama": "http://127.0.0.1:11434"
+    }
+  }
+}

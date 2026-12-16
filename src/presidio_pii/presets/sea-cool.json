@@ -1,8 +1,10 @@
 {
-  "ad_hoc_recognizers": [
+  "_about": "Sea Cool preset: South Florida / Houston place names, vessel names (MY \"Name\") and Sea Cool project IDs (e.g. 24117 RES Gonzalez Residence). Enable with --preset sea-cool or \"presets\": [\"sea-cool\"].",
+  "extra_recognizers": [
     {
       "name": "SouthFloridaCities",
       "supported_language": "en",
+      "supported_entity": "LOCATION",
       "patterns": [
         {
           "name": "sofla_cities",
@@ -19,12 +21,12 @@
           "regex": "\\b(Tampa|St Petersburg|St\\. Petersburg|Clearwater|Orlando|Jacksonville|Tallahassee|Gainesville|Sarasota|Naples|Fort Myers|Ft Myers|Ft\\. Myers|Cape Coral|Bonita Springs|Marco Island|Ocala|Daytona Beach|Palm Coast|Port St Lucie|Port St\\. Lucie|Stuart|Vero Beach|Melbourne|Cocoa Beach|Titusville|Kissimmee|Lakeland|Winter Haven|Winter Park|Sanford|Altamonte Springs|Pensacola|Panama City|Destin|Fort Walton Beach)\\b",
           "score": 0.4
         }
-      ],
-      "supported_entity": "LOCATION"
+      ]
     },
     {
       "name": "VesselName",
       "supported_language": "en",
+      "supported_entity": "VESSEL_NAME",
       "patterns": [
         {
           "name": "vessel_my_prefix_quoted",
@@ -41,20 +43,19 @@
           "regex": "\"[^\"]+\"\\s+\\d+[\\s']?\\s*\\w+",
           "score": 0.85
         }
-      ],
-      "supported_entity": "VESSEL_NAME"
+      ]
     },
     {
       "name": "SeaCoolProjectID",
       "supported_language": "en",
+      "supported_entity": "SEA_COOL_PROJECT",
       "patterns": [
         {
           "name": "project_id_with_name",
-          "regex": "[1-8]?\\d{4}\\s+(RES|COM|MY)\\s+[A-Z][a-zA-Z\\s'\\-\\.]+",
+          "regex": "\\b[1-8]?\\d{4}[ \\t]+(?:RES|COM|MY)[ \\t]+[A-Z][A-Za-z'\\-]*(?:[ \\t]+(?:[A-Z][A-Za-z'\\-]*|of|and|the|&)){0,6}",
           "score": 0.9
         }
-      ],
-      "supported_entity": "SEA_COOL_PROJECT"
+      ]
     }
   ]
 }

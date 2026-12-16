@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+mappings/
+
+# never commit PII mappings, the gateway vault/key or secrets
+vault.json
+vault.key
+*.mapping.json
+.env

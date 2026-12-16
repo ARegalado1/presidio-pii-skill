@@ -1,0 +1,17 @@
+name: presidio-pii
+label: Presidio PII Shield
+kind: standalone
+version: 2.0.0
+author: Albert Regalado
+homepage: https://github.com/ARegalado1/presidio-pii-skill
+description: >
+  Scrubs personal data out of every LLM request before it leaves this machine and puts the
+  real values back in replies and tool calls. Detection runs locally (Microsoft Presidio via
+  the presidio-pii gateway service on 127.0.0.1). Covers the main turn on every provider
+  (Claude, ChatGPT/OpenAI, OpenRouter, Nous, local) plus auxiliary calls (compression,
+  titles). Fail-closed: if the local service is down, the request goes out with the content
+  withheld instead of raw. Settings live under plugins.entries.presidio-pii.settings; use
+  /pii status, /pii off, /pii on.
+provides_hooks:
+  - transform_llm_output
+  - pre_auxiliary_call

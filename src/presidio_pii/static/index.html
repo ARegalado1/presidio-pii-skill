@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII Scrubber</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M32 12l16 6v12c0 11-7 18-16 22-9-4-16-11-16-22V18z' fill='white'/%3E%3Crect x='24' y='29' width='16' height='5' rx='2' fill='%232563eb'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --text: #16181d; --muted: #646b78; --border: #dfe2e8;
+    --accent: #2563eb; --accent-text: #ffffff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+    --token-bg: #e8efff; --token-text: #1e3a8a; --input: #fbfcfd;
+    --mono: ui-monospace, "Cascadia Mono", "Consolas", "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e7e9ee; --muted: #9aa1ad; --border: #2a2f3a;
+      --accent: #3b82f6; --token-bg: #1e2a4a; --token-text: #bcd0ff; --input: #12151b;
+      --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--panel);
+           border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; display: flex; align-items: center; gap: 10px; }
+  header h1 svg { width: 26px; height: 26px; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+          border: 1px solid var(--border); font-size: 12.5px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.ok .dot { background: var(--ok); } .pill.bad .dot { background: var(--bad); }
+  .pill.wait .dot { background: var(--warn); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { opacity: .3; } }
+  .session { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  button { font: inherit; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+           padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button.ghost { background: transparent; }
+  button.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px;
+         padding: 14px 20px 8px; min-height: 0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: none; } }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; display: flex;
+            flex-direction: column; min-height: 260px; overflow: hidden; }
+  section > .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  section > .head h2 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+          background: var(--accent); color: var(--accent-text); font-size: 11.5px; font-weight: 700; }
+  .step.alt { background: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; }
+  textarea { flex: 1; width: 100%; resize: none; border: 0; outline: none; padding: 12px; background: var(--input);
+             color: var(--text); font: 13px/1.5 var(--mono); min-height: 120px; }
+  textarea[readonly] { background: var(--panel); }
+  .foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .summary { font-size: 12.5px; color: var(--muted); }
+  .summary b { color: var(--text); }
+  details { border-top: 1px solid var(--border); max-height: 34%; overflow: auto; }
+  details summary { cursor: pointer; padding: 7px 12px; font-size: 12.5px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  td { padding: 4px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+  td.tok { font-family: var(--mono); color: var(--token-text); white-space: nowrap; }
+  td.orig { font-family: var(--mono); word-break: break-word; }
+  td.num { color: var(--muted); text-align: right; white-space: nowrap; }
+  .tok-chip { font-family: var(--mono); background: var(--token-bg); color: var(--token-text); padding: 0 4px; border-radius: 4px; }
+  .warn { color: var(--warn); font-size: 12.5px; }
+  .err { color: var(--bad); font-size: 12.5px; }
+  footer { padding: 4px 20px 12px; color: var(--muted); font-size: 11.5px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: .95; }
+  kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  input[type=file] { display: none; }
+  .closed { position: fixed; inset: 0; display: none; place-items: center; background: var(--bg); font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><path d="M32 12l16 6v12c0 11-7 18-16 22-9-4-16-11-16-22V18z" fill="#fff"/><rect x="24" y="29" width="16" height="5" rx="2" fill="#2563eb"/></svg>
+    PII Scrubber
+  </h1>
+  <span class="sub">Presidio runs on this computer. Original values never leave it.</span>
+  <span class="spacer"></span>
+  <span id="status" class="pill wait"><span class="dot"></span><span id="statusText">Starting engine…</span></span>
+  <span class="session">Session: <span id="sid">new</span></span>
+  <button id="newBtn" class="ghost" title="Start fresh. Keeps the old mapping until it expires.">New session</button>
+  <button id="forgetBtn" class="ghost danger" title="Delete this session's mapping from disk now">Forget session</button>
+  <button id="quitBtn" class="ghost" title="Stop the local engine">Quit</button>
+</header>
+
+<main>
+  <section>
+    <div class="head"><span class="step">1</span><h2>Original text</h2><span class="hint">private: paste or open a file</span>
+      <span class="spacer"></span>
+      <label><button id="openBtn" type="button">Open file…</button><input id="fileInput" type="file"
+        accept=".txt,.md,.csv,.tsv,.json,.eml,.log,.xml,.html,.yaml,.yml,.pdf,.docx"></label>
+      <button id="clearIn" class="ghost">Clear</button>
+    </div>
+    <textarea id="input" spellcheck="false" placeholder="Paste text that contains names, phones, emails, addresses, vessel names…"></textarea>
+    <div class="foot">
+      <button id="scrubBtn" class="primary" disabled>Scrub</button>
+      <span class="hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+      <span id="inMsg" class="summary"></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><span class="step">2</span><h2>Safe to share</h2><span class="hint">send this to ChatGPT, Claude, an agent…</span>
+      <span class="spacer"></span>
+      <button id="copyScrub" disabled>Copy</button>
+    </div>
+    <textarea id="scrubbed" readonly spellcheck="false" placeholder="Scrubbed text appears here."></textarea>
+    <details id="detBox">
+      <summary id="detSummary">What was replaced</summary>
+      <table><tbody id="detRows"></tbody></table>
+    </details>
+    <div class="foot"><span id="scrubSummary" class="summary">Nothing scrubbed yet.</span></div>
+  </section>
+
+  <section>
+    <div class="head"><span class="step alt">3</span><h2>AI response</h2><span class="hint">paste the reply that contains tokens like <span class="tok-chip">[PERSON_1]</span></span>
+      <span class="spacer"></span><button id="clearResp" class="ghost">Clear</button>
+    </div>
+    <textarea id="response" spellcheck="false" placeholder="Paste the AI's answer here."></textarea>
+    <div class="foot">
+      <button id="restoreBtn" class="primary" disabled>Restore</button>
+      <span class="hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+      <span id="respMsg" class="summary"></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><span class="step alt">4</span><h2>Restored</h2><span class="hint">real values put back</span>
+      <span class="spacer"></span>
+      <button id="saveBtn" disabled>Save .txt</button>
+      <button id="copyRestored" disabled>Copy</button>
+    </div>
+    <textarea id="restored" readonly spellcheck="false" placeholder="Restored text appears here."></textarea>
+    <div class="foot"><span id="restoreSummary" class="summary"></span></div>
+  </section>
+</main>
+
+<footer>
+  <span id="engineInfo"></span>
+  <span id="storeInfo"></span>
+</footer>
+<div id="toast" class="toast"></div>
+<div id="closed" class="closed"><div>PII Scrubber stopped. You can close this window.</div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let sessionId = sessionStorage.getItem("pii.session") || "";
+let ready = false;
+
+function setSession(id) {
+  sessionId = id || "";
+  if (sessionId) sessionStorage.setItem("pii.session", sessionId); else sessionStorage.removeItem("pii.session");
+  $("sid").textContent = sessionId || "new";
+  $("forgetBtn").disabled = !sessionId;
+  updateButtons();
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+function updateButtons() {
+  $("scrubBtn").disabled = !ready || !$("input").value.trim();
+  $("restoreBtn").disabled = !sessionId || !$("response").value.trim();
+  $("copyScrub").disabled = !$("scrubbed").value;
+  $("copyRestored").disabled = $("saveBtn").disabled = !$("restored").value;
+}
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw Object.assign(new Error(data.detail || data.error || res.statusText), { data, status: res.status });
+  return data;
+}
+function setStatus(kind, text) { $("status").className = "pill " + kind; $("statusText").textContent = text; }
+
+async function pollStatus() {
+  try {
+    const s = await api("/api/status");
+    $("storeInfo").textContent = `Mappings: ${s.mapping_dir} (auto-deleted after ${s.ttl_hours}h)`;
+    if (s.loading) { setStatus("wait", "Loading language model…"); setTimeout(pollStatus, 800); return; }
+    if (s.error) { ready = false; setStatus("bad", "Blocked: engine offline"); $("engineInfo").textContent = s.error.detail || s.error.error || ""; }
+    else { ready = true; setStatus("ok", "Protected · ready"); $("engineInfo").textContent = `Engine: ${s.engine} · v${s.version}`; }
+  } catch (e) { setStatus("bad", "Engine not reachable"); setTimeout(pollStatus, 2000); }
+  updateButtons();
+}
+
+function summarize(types) {
+  const counts = {};
+  types.forEach(t => counts[t] = (counts[t] || 0) + 1);
+  return Object.entries(counts).map(([k, v]) => `${k.replace(/_/g, " ").toLowerCase()} ×${v}`).join(", ");
+}
+
+async function doScrub() {
+  if ($("scrubBtn").disabled) return;
+  $("scrubBtn").disabled = true; $("inMsg").textContent = "Scrubbing…";
+  try {
+    const r = await api("/api/scrub", { text: $("input").value, session_id: sessionId || null });
+    setSession(r.session_id);
+    $("scrubbed").value = r.text;
+    $("inMsg").textContent = "";
+    $("scrubSummary").innerHTML = r.pii_found
+      ? `<b>${r.pii_found}</b> item${r.pii_found === 1 ? "" : "s"} replaced: ${summarize(r.detections.map(d => d.entity_type))}`
+      : `<span class="warn">No PII detected. Review before sharing.</span>`;
+    const rows = $("detRows"); rows.innerHTML = "";
+    const seen = new Set();
+    r.detections.forEach(d => {
+      if (seen.has(d.token)) return; seen.add(d.token);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="tok"></td><td class="orig"></td><td class="num"></td>`;
+      tr.children[0].textContent = d.token; tr.children[1].textContent = d.original;
+      tr.children[2].textContent = d.source === "repeat" ? "repeat" : d.score.toFixed(2);
+      rows.appendChild(tr);
+    });
+    $("detSummary").textContent = `What was replaced (${seen.size} unique, visible only on this computer)`;
+  } catch (e) {
+    $("inMsg").innerHTML = ""; const span = document.createElement("span"); span.className = "err";
+    span.textContent = e.status === 503 ? "BLOCKED: PII engine is offline. Nothing was processed." : e.message;
+    $("inMsg").appendChild(span);
+  }
+  updateButtons();
+}
+
+async function doRestore() {
+  if ($("restoreBtn").disabled) return;
+  $("restoreBtn").disabled = true;
+  try {
+    const r = await api("/api/restore", { text: $("response").value, session_id: sessionId, keep: true });
+    $("restored").value = r.text;
+    let msg = `<b>${r.replacements}</b> token${r.replacements === 1 ? "" : "s"} restored.`;
+    if (r.unresolved_tokens.length) msg += ` <span class="warn">Unknown tokens left as-is: ${r.unresolved_tokens.map(t => t.replace(/[<>&]/g, "")).join(", ")}</span>`;
+    $("restoreSummary").innerHTML = msg; $("respMsg").textContent = "";
+  } catch (e) {
+    const span = document.createElement("span"); span.className = "err";
+    span.textContent = e.message.startsWith("No mapping") ? "This session's mapping is gone (forgotten or expired)." : e.message;
+    $("respMsg").innerHTML = ""; $("respMsg").appendChild(span);
+  }
+  updateButtons();
+}
+
+async function copy(id) {
+  const v = $(id).value;
+  try { await navigator.clipboard.writeText(v); } catch (e) { $(id).select(); document.execCommand("copy"); }
+  toast("Copied");
+}
+
+$("scrubBtn").onclick = doScrub;
+$("restoreBtn").onclick = doRestore;
+$("copyScrub").onclick = () => copy("scrubbed");
+$("copyRestored").onclick = () => copy("restored");
+$("clearIn").onclick = () => { $("input").value = ""; updateButtons(); };
+$("clearResp").onclick = () => { $("response").value = ""; updateButtons(); };
+$("input").addEventListener("input", updateButtons);
+$("response").addEventListener("input", updateButtons);
+$("input").addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") doScrub(); });
+$("response").addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") doRestore(); });
+$("saveBtn").onclick = () => {
+  const blob = new Blob([$("restored").value], { type: "text/plain" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "restored.txt"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("newBtn").onclick = () => {
+  setSession(""); ["input", "scrubbed", "response", "restored"].forEach(id => $(id).value = "");
+  $("detRows").innerHTML = ""; $("scrubSummary").textContent = "Nothing scrubbed yet."; $("restoreSummary").textContent = "";
+  $("detSummary").textContent = "What was replaced"; updateButtons(); toast("New session");
+};
+$("forgetBtn").onclick = async () => {
+  if (!sessionId || !confirm("Delete this session's mapping now? Tokens from it can no longer be restored.")) return;
+  await api("/api/forget", { session_id: sessionId }); $("newBtn").onclick(); toast("Mapping deleted");
+};
+$("quitBtn").onclick = async () => {
+  try { await api("/api/quit", {}); } catch (e) {}
+  $("closed").style.display = "grid"; clearInterval(beat); setTimeout(() => window.close(), 300);
+};
+$("openBtn").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  $("inMsg").textContent = `Reading ${f.name}…`;
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const r = await api("/api/extract", { name: f.name, data_b64: btoa(bin) });
+    $("input").value = r.text; $("inMsg").textContent = `Loaded ${f.name}`;
+  } catch (e) { $("inMsg").textContent = ""; const s = document.createElement("span"); s.className = "err"; s.textContent = e.message; $("inMsg").appendChild(s); }
+  updateButtons();
+};
+
+const beat = setInterval(() => api("/api/heartbeat", {}).catch(() => {}), 15000);
+api("/api/heartbeat", {}).catch(() => {});
+setSession(sessionId);
+pollStatus();
+</script>
+</body>
+</html>

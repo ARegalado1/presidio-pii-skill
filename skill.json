@@ -1,25 +1,20 @@
 {
   "name": "presidio-pii",
-  "version": "1.0.2",
-  "description": "Local PII protection for OpenClaw agents. Scrubs customer data (names, phones, emails, addresses, credit cards, SSNs) before it reaches any AI model. Uses Microsoft Presidio running as local Docker containers. Supports reversible pseudonymization and fail-closed policy.",
-  "author": "Albert (Sea Cool / Samurai)",
+  "version": "2.0.0",
+  "description": "Local, fail-closed PII protection for AI agents. Scrubs customer data (names, phones, emails, addresses, credit cards, SSNs) before it reaches any AI model and restores it afterwards. Runs Microsoft Presidio in-process (no Docker); includes a CLI, desktop app, scrub API and an LLM proxy for OpenAI, Anthropic and compatible gateways.",
+  "author": "Albert Regalado",
   "license": "MIT",
-  "tags": ["security", "privacy", "pii", "presidio", "anonymization", "data-protection"],
+  "tags": ["security", "privacy", "pii", "presidio", "anonymization", "data-protection", "llm-proxy"],
+  "install": "uv tool install git+https://github.com/ARegalado1/presidio-pii-skill",
   "architecture": {
-    "skill_md_tokens": "~800",
-    "design": "Three scripts: health check, scrub (anonymize), restore (de-anonymize). Mapping files stored locally and deleted after use.",
-    "scripts": 3,
-    "config_files": 1
+    "design": "Python package `presidio_pii`. CLI `presidio-pii` (health, scrub, restore, sessions, purge, ui, serve, gateway, config). Session mappings stored locally and deleted after restore.",
+    "entry_points": ["presidio-pii", "presidio-pii-app", "presidio-pii-gateway"]
   },
   "dependencies": {
-    "docker": "Colima or Docker Desktop running locally",
-    "containers": [
-      "mcr.microsoft.com/presidio-analyzer:latest (port 5002:3000)",
-      "mcr.microsoft.com/presidio-anonymizer:latest (port 5001:3000)"
-    ]
+    "python": ">=3.10,<3.14",
+    "packages": ["presidio-analyzer", "presidio-anonymizer", "en_core_web_lg"]
   },
   "compatibility": {
-    "agents": ["openclaw", "hermes"],
-    "minVersion": "2026.1.0"
+    "agents": ["openclaw", "hermes", "any (CLI / HTTP / OpenAI- and Anthropic-compatible proxy)"]
   }
 }

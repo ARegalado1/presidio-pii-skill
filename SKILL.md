@@ -1,106 +1,42 @@
 ---
 name: presidio-pii
-version: 1.0.1
-description: Local PII protection for OpenClaw agents. Scrub customer data before model use, then restore it before delivery.
+version: 2.0.0
+description: Local PII protection for AI agents. Scrub customer data before model use, then restore it before delivery. Fail-closed.
 ---
 
 # Presidio PII Protection
 
-Use this skill when customer data may contain PII.
+Use this skill whenever customer data may contain PII. Install the tool first (see README.md): `uv tool install git+https://github.com/ARegalado1/presidio-pii-skill`.
 
-## Use it for
+## When to use it
 
-Scrub data before reasoning when working with:
-- customer notes
-- CRM or lead data
-- estimates
-- project records
-- emails or documents with names, phones, emails, addresses, account details, vessel names, or similar identifiers
+Use it for:
+- customer notes, CRM or lead data, estimates and project records
+- emails or documents containing names, phone numbers, email addresses, street addresses, account details, vessel names or similar identifiers
 
-## Do not use it for
-
-- internal ops data with no customer PII
-- general system tasks
-- product, SOP, or status discussions without customer-identifying details
+Don't use it for internal ops data with no customer PII, or for general system, product, SOP or status work.
 
 ## Fail-closed rule
 
-If Presidio is unhealthy, stop and tell the owner:
+If PII protection is unhealthy, stop and tell the owner:
 
 > Cannot query or process customer data because Presidio PII protection is offline. Customer data will not be sent unprotected.
 
 ## Workflow
 
-### 1) Check health
+1. Check health with `presidio-pii health`. Continue only if it exits 0.
+2. Scrub with `echo "RAW DATA" | presidio-pii scrub SESSION_ID --text-only`. For a file, use `presidio-pii scrub SESSION_ID --file notes.pdf`.
+3. Reason only over the scrubbed text. Keep tokens such as `[PERSON_1]` exactly as written.
+4. Restore before delivery with `echo "RESPONSE WITH TOKENS" | presidio-pii restore SESSION_ID`. This deletes the session's mapping unless you pass `--keep`.
 
-```bash
-bash SKILL_DIR/scripts/presidio-health.sh
-```
+Exit code 2 means blocked, because protection is offline. Apply the fail-closed rule.
 
-Only continue if both services are healthy.
+If the model calls already go through the `presidio-pii gateway` proxy, scrubbing is automatic and you will see tokens such as `[PERSON_3f9a21bc]`. Copy them exactly. Never guess the real value behind a token.
 
-### 2) Scrub raw text
+## Rules
 
-```bash
-echo "RAW DATA HERE" | python3 SKILL_DIR/scripts/presidio-scrub.py SESSION_ID
-```
-
-Use any unique session ID.
-
-Expected output shape:
-
-```json
-{
-  "text": "[PERSON_1] at [LOCATION_1], phone [PHONE_NUMBER_1]",
-  "pii_found": 3,
-  "entity_types": ["PERSON", "LOCATION", "PHONE_NUMBER"],
-  "mapping_file": "/path/to/mapping.json",
-  "session_id": "SESSION_ID"
-}
-```
-
-Reason only over the `text` field.
-
-### 3) Restore before delivery
-
-```bash
-echo "MODEL RESPONSE WITH TOKENS" | python3 SKILL_DIR/scripts/presidio-restore.py SESSION_ID
-```
-
-That restores original values and deletes the mapping file by default.
-
-## What gets scrubbed
-
-- names
-- phone numbers
-- email addresses
-- physical addresses and cities
-- credit card numbers
-- SSNs
-- bank details
-- vessel names
-- IP addresses
-- Sea Cool-style project identifiers when matched by custom recognizers
-
-## Safe to pass through
-
-- product names
-- project statuses
-- SOP terminology
-- scope descriptions
-- role names
-- dollar amounts without customer-identifying context
-
-## Local files
-
-Custom recognizers live in:
-
-- `configs/recognizers.json`
-
-Scripts live in:
-
-- `scripts/presidio-health.sh`
-- `scripts/presidio-scrub.py`
-- `scripts/presidio-restore.py`
-
-Keep this skill strict, minimal, and local-first.
+- Treat customer data as confidential.
+- Never send customer PII to an external AI without Presidio scrubbing.
+- If Presidio is down, block customer-data work.
+- Do not print, log or paste mapping files or the gateway vault.
+- Keep this skill strict, minimal, and local-first.

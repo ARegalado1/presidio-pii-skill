@@ -1,0 +1,34 @@
+{
+  "language": "en",
+  "spacy_model": "en_core_web_lg",
+  "backend": "auto",
+  "analyzer_url": "http://127.0.0.1:5002",
+  "anonymizer_url": "http://127.0.0.1:5001",
+  "mapping_ttl_hours": 168,
+  "blocked_entity_types": [
+    "URL"
+  ],
+  "min_scores": {
+    "PERSON": 0.8,
+    "LOCATION": 0.8,
+    "PHONE_NUMBER": 0.4,
+    "EMAIL_ADDRESS": 0.7
+  },
+  "allow_list": [],
+  "gateway": {
+    "port": 5002,
+    "proxy_port": 8787,
+    "skip_entity_types": [
+      "DATE_TIME",
+      "ORGANIZATION"
+    ],
+    "allow_list": [
+      "\\b(?:Markdown|Hermes(?: Agent)?|ChatGPT|OpenAI|Anthropic|Presidio|PowerShell|GitHub|Python|Obsidian|Tailscale|Telegram|WhatsApp|Gmail)\\b"
+    ],
+    "vault_ttl_days": 90,
+    "include_system": true,
+    "upstreams": {}
+  },
+  "recognizers": [],
+  "presets": []
+}

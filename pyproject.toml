@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "presidio-pii"
+version = "2.0.0"
+description = "Local, fail-closed PII scrubbing and restoring for AI workflows, built on Microsoft Presidio."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10,<3.14"
+authors = [{ name = "Albert Regalado" }]
+keywords = ["pii", "presidio", "privacy", "anonymization", "llm", "agents"]
+dependencies = [
+  "presidio-analyzer>=2.2.355",
+  "presidio-anonymizer>=2.2.355",
+  "pypdf>=4",
+  "python-docx>=1.1",
+  "en_core_web_lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+presidio-pii = "presidio_pii.cli:main"
+
+[project.gui-scripts]
+presidio-pii-app = "presidio_pii.cli:app_main"
+presidio-pii-gateway = "presidio_pii.cli:gateway_main"
+
+[project.urls]
+Homepage = "https://github.com/ARegalado1/presidio-pii-skill"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/presidio_pii"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["engine: needs the real Presidio engine and spaCy model"]
