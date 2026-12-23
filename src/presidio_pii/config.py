@@ -44,10 +44,53 @@ def mapping_dir() -> Path:
     return data_dir() / "mappings"
 
 
+def models_dir() -> Path:
+    """Where downloaded detection models live. PRESIDIO_PII_MODELS_DIR overrides."""
+    env = os.environ.get("PRESIDIO_PII_MODELS_DIR")
+    if env:
+        return Path(env).expanduser()
+    return data_dir() / "models"
+
+
+ACCURACY_MODES = ("standard", "high")
+
+
+def accuracy_mode(cfg: dict) -> str:
+    """The configured accuracy mode: "standard" (Presidio only, default) or "high" (Presidio + GLiNER)."""
+    value = cfg.get("accuracy")
+    if value is None:
+        return "standard"
+    mode = str(value).strip().lower()
+    if mode not in ACCURACY_MODES:
+        from .errors import PiiError
+
+        raise PiiError(f"Unknown accuracy {value!r} (use standard or high)")
+    return mode
+
+
+def gliner_config(cfg: dict) -> dict:
+    """The effective `gliner` block: bundled defaults merged key by key with cfg["gliner"]."""
+    with open(_DEFAULT_FILE, encoding="utf-8") as fh:
+        base = {"gliner": json.load(fh).get("gliner", {})}
+    return _merge(base, {"gliner": cfg.get("gliner") or {}})["gliner"]
+
+
 def _merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
     for key, value in override.items():
-        if key in ("min_scores", "gateway") and isinstance(value, dict):
+        if key == "gliner" and isinstance(value, dict):
+            target = out.setdefault(key, {})
+            for k, v in value.items():  # gliner.labels merges too; a null label removes it
+                if k == "labels" and isinstance(v, dict):
+                    labels = target.setdefault("labels", {})
+                    for label, etype in v.items():
+                        if etype is None:
+                            labels.pop(label, None)
+                        else:
+                            labels[label] = etype
+                elif not k.startswith("_"):
+                    target[k] = copy.deepcopy(v)
+        elif key in ("min_scores", "gateway") and isinstance(value, dict):
             target = out.setdefault(key, {})
             for k, v in value.items():  # gateway.upstreams merges too; other gateway keys replace
                 if k == "upstreams" and isinstance(v, dict):
@@ -133,6 +176,9 @@ def load_config(path: str | os.PathLike | None = None, presets: list[str] | None
         cfg["backend"] = os.environ["PRESIDIO_PII_BACKEND"]
     if os.environ.get("PRESIDIO_PII_MODEL"):
         cfg["spacy_model"] = os.environ["PRESIDIO_PII_MODEL"]
+    if os.environ.get("PRESIDIO_PII_ACCURACY"):
+        cfg["accuracy"] = os.environ["PRESIDIO_PII_ACCURACY"]
+    cfg["accuracy"] = accuracy_mode(cfg)  # raises PiiError on anything but standard/high
 
     cfg["_sources"] = sources
     return cfg
