@@ -38,7 +38,7 @@ Each session ID keeps its own token map, so tokens stay consistent within one jo
 presidio-pii verify      # no API key needed
 ```
 
-This starts a fake AI provider on your computer, sends it the same requests directly and through the proxy, and shows which planted values it received each way. It exits `0` on a pass and `1` on a leak. A pass covers those planted values only. It does not prove that everything in your own text will be caught.
+This starts a fake AI provider on your computer, sends it the same requests directly and through the proxy, and shows which planted values it received each way. It exits `0` on a pass and `1` on a leak. A pass covers those planted values only. It does not prove that everything in your own text will be caught. It uses your own settings and lists any that weaken protection.
 
 ## High accuracy (optional)
 

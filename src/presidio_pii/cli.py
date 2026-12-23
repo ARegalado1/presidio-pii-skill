@@ -246,7 +246,7 @@ def run(argv: list[str] | None = None) -> int:
         if args.cmd == "verify":
             from . import verify
 
-            result = verify.run(cfg, make_engine(cfg, args.backend or "local"))
+            result = verify.run(cfg, backend=args.backend or "local")
             _emit(result, None if args.json else verify.format_report(result))
             return 0 if result["passed"] else 1
 
