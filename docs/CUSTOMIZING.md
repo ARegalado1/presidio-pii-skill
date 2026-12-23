@@ -74,7 +74,7 @@ These keys live under `gliner` in your config and apply only with `"accuracy": "
 
 | Key | Use it for |
 |---|---|
-| `threshold` | Above 0, at most 1. Raise it to cut false positives |
+| `threshold` | Above 0 and below 1. Raise it to cut false positives |
 | `labels` | Map of GLiNER label to entity type. Add your own, or set one to `null` to remove it |
 | `window_words`, `overlap_words` | How long text is split. The model silently ignores text past its limit, so keep the overlap |
 | `model`, `revision` | A Hugging Face model ID and full commit hash. Run `presidio-pii models download` after changing them |

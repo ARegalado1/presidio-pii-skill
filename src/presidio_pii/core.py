@@ -19,6 +19,7 @@ SESSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 TOKEN_ANY_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_(?:\d+|[0-9a-fA-F]{8}))\s*\]")
 VAULT_BRACKET_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_[0-9a-fA-F]{8})\s*\]")
 VAULT_BARE_RE = re.compile(r"(?<![A-Za-z0-9_\[])([A-Z][A-Z0-9_]*_[0-9a-fA-F]{8})(?![A-Za-z0-9_\]])")
+RESERVE_RE = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*_\d+)(?![A-Za-z0-9_])")  # what restore accepts
 SWEEP_MIN_LEN = 3
 
 
@@ -241,10 +242,11 @@ def _protect_existing_tokens(text: str, entities: list[dict]) -> list[dict]:
 CHUNK_OVERLAP = 2_000
 
 
-def _analyze(text: str, engine, high: bool = False) -> list[dict]:
+def _analyze(text: str, engine) -> list[dict]:
     """Analyze in CHUNK-sized pieces that overlap by CHUNK_OVERLAP, so a value on a cut is seen whole.
-    High accuracy keeps the union of every chunk's results (merged later); standard mode keeps a result
-    only from the chunk that owns its start (the cut is mid-overlap), so nothing is reported twice."""
+    Every detection from every chunk is kept; identical ones keep the highest score, and same-type
+    detections from different chunks that overlap become their union, so a fragment cut by one chunk
+    can never beat the complete value seen by the next. Overlap resolution runs afterwards as usual."""
     if len(text) <= CHUNK:
         return engine.analyze(text)
     chunks, start = [], 0
@@ -259,19 +261,41 @@ def _analyze(text: str, engine, high: bool = False) -> list[dict]:
         nxt = end - CHUNK_OVERLAP
         m = re.search(r"\s", text[nxt:nxt + CHUNK_OVERLAP // 2])  # start on a word boundary
         start = nxt + m.end() if m else nxt
-    out, seen = [], set()
+    best: dict[tuple, dict] = {}
     for i, (a, b) in enumerate(chunks):
-        own_from = 0 if i == 0 else (a + chunks[i - 1][1]) // 2
-        own_to = len(text) if i == len(chunks) - 1 else (chunks[i + 1][0] + b) // 2
         for ent in engine.analyze(text[a:b]):
             ent = {**ent, "start": ent["start"] + a, "end": ent["end"] + a}
-            if not high and not own_from <= ent["start"] < own_to:
-                continue
             key = (ent["entity_type"], ent["start"], ent["end"], ent.get("detector"))
-            if key not in seen:
-                seen.add(key)
-                out.append(ent)
-    return out
+            old = best.get(key)
+            chunk_ids = {i} | (old["_chunks"] if old else set())
+            if old is None or float(ent.get("score", 0)) > float(old.get("score", 0)):
+                best[key] = {**ent, "_chunks": chunk_ids}
+            else:
+                old["_chunks"] = chunk_ids
+    zones = [(chunks[k + 1][0], chunks[k][1]) for k in range(len(chunks) - 1)]  # seen by two chunks
+    near = [e for e in best.values() if any(e["start"] < b and e["end"] > a for a, b in zones)]
+    near_ids = {id(e) for e in near}
+    ents = list(near)
+    merged = True
+    while merged:  # only spans in an overlap zone can come from two chunks, so this stays small
+        merged = False
+        for x in ents:
+            for y in ents:
+                if (x is not y and x["entity_type"] == y["entity_type"] and x.get("detector") == y.get("detector")
+                        and not x["_chunks"] & y["_chunks"] and x["start"] < y["end"] and y["start"] < x["end"]):
+                    top = x if float(x.get("score", 0)) >= float(y.get("score", 0)) else y
+                    ents.remove(x)
+                    ents.remove(y)
+                    ents.append({**top, "start": min(x["start"], y["start"]), "end": max(x["end"], y["end"]),
+                                 "_chunks": x["_chunks"] | y["_chunks"]})
+                    merged = True
+                    break
+            if merged:
+                break
+    ents += [e for e in best.values() if id(e) not in near_ids]
+    for ent in ents:
+        del ent["_chunks"]
+    return sorted(ents, key=lambda e: (e["start"], e["end"]))
 
 
 # Free-text (NER) entity types: a name never spans a line break, a quote or a JSON escape.
@@ -319,7 +343,7 @@ def detect(text: str, engine, cfg: dict) -> list[dict]:
     if high and getattr(engine, "accuracy", "standard") != "high":
         raise BlockedError("High accuracy was requested but the detection engine does not provide it",
                            extra={"accuracy": "high"})
-    ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine, high), high), cfg)
+    ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine), high), cfg)
     if high:
         return merge_union(_clip_existing_tokens(text, ents))
     return resolve_overlaps(_protect_existing_tokens(text, ents))
@@ -342,9 +366,11 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
         if num.isdigit():
             counters[etype] = max(counters.get(etype, 0), int(num))
     # Token-shaped text already in the input (not from this session) must never collide with a new
-    # token, or restore would turn it into someone else's value. Compared case-insensitively.
+    # token, now or in a later scrub of this session, or restore would turn it into someone else's value.
+    # Every form restore accepts is reserved (bracketed or bare, any case) and kept in the session file.
     known = {t.strip("[]").upper() for t in reverse_map}
-    reserved = {m.group(1).upper() for m in TOKEN_ANY_RE.finditer(text)} - known
+    old_reserved = set(existing.get("reserved", []))
+    reserved = old_reserved | ({m.group(1).upper() for m in RESERVE_RE.finditer(text)} - known)
 
     changed = False
     for ent in entities:
@@ -373,12 +399,15 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
     anonymized = "".join(parts)
 
     mapping_file = None
-    if reverse_map:
-        if changed or not existing:
+    if reverse_map or reserved:
+        if changed or not existing or reserved != old_reserved:
             now = int(time.time())
             types = sorted({_token_type(t) for t in reverse_map})
-            store.save(sid, {"session_id": sid, "created": existing.get("created", now), "updated": now,
-                             "reverse_map": reverse_map, "entity_count": len(reverse_map), "entity_types": types})
+            data = {"session_id": sid, "created": existing.get("created", now), "updated": now,
+                    "reverse_map": reverse_map, "entity_count": len(reverse_map), "entity_types": types}
+            if reserved:
+                data["reserved"] = sorted(reserved)
+            store.save(sid, data)
         mapping_file = str(store.path(sid))
 
     seen_types: list[str] = []
