@@ -85,6 +85,8 @@ class Scrubber:
             if hit is not None:
                 self._cache.move_to_end(key)
         if hit is not None:
+            # Served even while the engine is down: the cached value is already scrubbed. Uncached text
+            # still goes to the engine below and is blocked (BlockedError) if it is unavailable.
             self.stats["cache_hits"] += 1
             return hit[0], hit[1], 0
         if not engine_box:

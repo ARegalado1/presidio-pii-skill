@@ -24,7 +24,7 @@ import urllib.request
 import warnings
 from pathlib import Path
 
-from .config import accuracy_mode, gliner_config, models_dir
+from .config import accuracy_mode, gliner_config, models_dir, validate_gliner
 from .errors import BlockedError, PiiError
 
 ACCURACY_HEADER = "X-Presidio-PII-Accuracy"
@@ -36,8 +36,40 @@ def _quiet_libraries() -> None:
     warnings.filterwarnings("ignore")
     for name in ("presidio-analyzer", "presidio_analyzer", "presidio-anonymizer", "spacy", "gliner", "transformers"):
         logging.getLogger(name).setLevel(logging.ERROR)
-    # Offline, tldextract logs a traceback before falling back to its bundled suffix list.
     logging.getLogger("tldextract").setLevel(logging.CRITICAL)
+
+
+def _offline_suffix_list() -> None:
+    """Presidio's email recognizer calls tldextract, which by default downloads the public suffix list
+    (publicsuffix.org, raw.githubusercontent.com). Use the snapshot bundled with tldextract instead."""
+    try:
+        import tldextract.tldextract as tld
+    except ImportError:
+        return
+    if not getattr(tld.TLD_EXTRACTOR, "_presidio_pii_offline", False):
+        extractor = tld.TLDExtract(suffix_list_urls=(), cache_dir=None, fallback_to_snapshot=True)
+        extractor._presidio_pii_offline = True
+        tld.TLD_EXTRACTOR = extractor
+
+
+def _require_spacy_model(name: str) -> None:
+    """Presidio downloads a missing spaCy model on its own; never let it reach the network."""
+    import spacy.util
+
+    if not (spacy.util.is_package(name) or Path(name).exists()):
+        raise BlockedError(f"spaCy model {name!r} is not installed. Install it with: python -m spacy download {name}",
+                           extra={"analyzer": "DOWN", "anonymizer": "DOWN", "backend": "local"})
+
+
+def _safe_error(exc: Exception) -> str:
+    """Exception class plus diagnostics that cannot contain user text (messages can quote input)."""
+    detail = exc.__class__.__name__
+    code = getattr(exc, "code", None)
+    if isinstance(code, int):
+        detail += f" (HTTP {code})"
+    elif isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, BaseException):
+        detail += f" ({exc.reason.__class__.__name__})"
+    return detail
 
 
 # ---------------------------------------------------------------------------
@@ -221,15 +253,11 @@ class GlinerDetector:
     """GLiNER zero-shot NER over overlapping windows; results carry detector="gliner"."""
 
     def __init__(self, cfg: dict, model=None):
-        self.g = gliner_config(cfg)
-        self.labels = {str(k): str(v) for k, v in (self.g.get("labels") or {}).items()}
-        if not self.labels:
-            raise PiiError("gliner.labels is empty")
-        self.threshold = float(self.g.get("threshold", 0.3))
-        self.window_words = int(self.g.get("window_words", 192))
-        self.overlap_words = int(self.g.get("overlap_words", 48))
-        if not 0 < self.overlap_words < self.window_words:
-            raise PiiError("gliner.overlap_words must be positive and smaller than gliner.window_words")
+        self.g = validate_gliner(gliner_config(cfg))
+        self.labels = dict(self.g["labels"])
+        self.threshold = float(self.g["threshold"])
+        self.window_words = self.g["window_words"]
+        self.overlap_words = self.g["overlap_words"]
         self.cfg = cfg
         self._model = model
         self._fits = None
@@ -364,11 +392,13 @@ class LocalEngine:
             if self._analyzer is not None:
                 return self._analyzer
             _quiet_libraries()
+            _offline_suffix_list()
             try:
                 from presidio_analyzer import AnalyzerEngine
                 from presidio_analyzer.nlp_engine import NlpEngineProvider
 
                 lang = self.cfg.get("language", "en")
+                _require_spacy_model(self.cfg.get("spacy_model", "en_core_web_lg"))
                 provider = NlpEngineProvider(nlp_configuration={
                     "nlp_engine_name": "spacy",
                     "models": [{"lang_code": lang, "model_name": self.cfg.get("spacy_model", "en_core_web_lg")}],
@@ -378,6 +408,8 @@ class LocalEngine:
                     analyzer.registry.add_recognizer(recognizer_from_dict(spec))
                     if spec.get("name"):
                         self.registered_names.add(spec["name"])
+            except BlockedError:
+                raise
             except Exception as exc:  # missing model, broken install, etc.
                 raise BlockedError(f"Local Presidio engine failed to load: {exc.__class__.__name__}: {exc}",
                                    extra={"analyzer": "DOWN", "anonymizer": "DOWN", "backend": self.name}) from exc
@@ -392,14 +424,19 @@ class LocalEngine:
                 results = analyzer.analyze(text=text, language=self.cfg.get("language", "en"),
                                            ad_hoc_recognizers=extra or None)
         except Exception as exc:
-            raise BlockedError(f"Presidio analysis failed: {exc}", extra={"backend": self.name}) from exc
+            raise BlockedError(f"Presidio analysis failed: {_safe_error(exc)}", extra={"backend": self.name}) from exc
         out = [{"entity_type": r.entity_type, "start": r.start, "end": r.end, "score": float(r.score)} for r in results]
         if self.gliner is not None:
             out.extend(self.gliner.predict(text))
         return out
 
+    HEALTH_SAMPLE = "Health check for John Smith at 305-555-0100."
+
     def health(self) -> dict:
-        self.analyze("Health check for John Smith at 305-555-0100.")
+        found = self.analyze(self.HEALTH_SAMPLE)
+        if self.gliner is not None and not any(e.get("detector") == "gliner" for e in found):
+            raise BlockedError("GLiNER returned no detections on the health-check sample; high accuracy is not working",
+                               extra={"analyzer": "DOWN", "backend": self.name, "accuracy": "high"})
         status = {"status": "healthy", "backend": self.name, "analyzer": "up", "anonymizer": "built-in",
                   "model": self.cfg.get("spacy_model"), "accuracy": self.accuracy}
         if self.gliner is not None:
@@ -449,17 +486,17 @@ class HttpEngine:
             value = None
         return str(value or header or "standard").strip().lower()
 
-    def _downgrade_error(self, seen: str | None) -> BlockedError:
-        return BlockedError(f"Analyzer at {self.analyzer_url} does not run high accuracy (reports {seen or 'nothing'}); "
-                            "refusing to downgrade. Start it with accuracy=high or use the local backend.",
-                            extra={"backend": self.name, "accuracy": "high", "server_accuracy": seen})
+    def _mismatch_error(self, seen: str | None) -> BlockedError:
+        return BlockedError(f"Analyzer at {self.analyzer_url} runs accuracy {seen or 'unknown (unreachable)'}, but "
+                            f"{self.accuracy} was requested. Start it with accuracy={self.accuracy} or use the local backend.",
+                            extra={"backend": self.name, "accuracy": self.accuracy, "server_accuracy": seen})
 
     def require_accuracy(self) -> None:
-        """Raise BlockedError unless the server provides the accuracy this config asks for."""
-        if self.accuracy == "high":
-            seen = self.server_accuracy()
-            if seen != "high":
-                raise self._downgrade_error(seen)
+        """Raise BlockedError unless the server runs exactly the accuracy this config asks for
+        (servers without the accuracy header, e.g. Docker Presidio, count as standard)."""
+        seen = self.server_accuracy()
+        if seen != self.accuracy:
+            raise self._mismatch_error(seen)
 
     def reachable(self, timeout: float = 0.6) -> bool:
         try:
@@ -476,19 +513,23 @@ class HttpEngine:
         try:
             results, seen = self._request(f"{self.analyzer_url}/analyze", payload)
         except Exception as exc:
-            raise BlockedError(f"Presidio analyzer at {self.analyzer_url} is not responding: {exc}",
+            raise BlockedError(f"Presidio analyzer at {self.analyzer_url} is not responding: {_safe_error(exc)}",
                                extra={"analyzer": "DOWN", "backend": self.name}) from exc
-        if self.accuracy == "high" and seen != "high":  # checked on every response, not once
-            raise self._downgrade_error(seen)
+        if seen != self.accuracy:  # checked on every response, not once
+            raise self._mismatch_error(seen)
         if not isinstance(results, list):
             raise BlockedError("Presidio analyzer returned an unexpected response", extra={"backend": self.name})
         out = []
-        for r in results:
-            ent = {"entity_type": r["entity_type"], "start": int(r["start"]), "end": int(r["end"]),
-                   "score": float(r.get("score", 0))}
-            if r.get("detector"):
-                ent["detector"] = str(r["detector"])
-            out.append(ent)
+        try:
+            for r in results:
+                ent = {"entity_type": str(r["entity_type"]), "start": int(r["start"]), "end": int(r["end"]),
+                       "score": float(r.get("score", 0))}
+                if r.get("detector"):
+                    ent["detector"] = str(r["detector"])
+                out.append(ent)
+        except Exception as exc:
+            raise BlockedError(f"Presidio analyzer returned an unexpected response: {_safe_error(exc)}",
+                               extra={"backend": self.name}) from exc
         return out
 
     def health(self) -> dict:
@@ -509,8 +550,8 @@ class HttpEngine:
                   "analyzer_url": self.analyzer_url, "accuracy": seen}
         if not a_ok:
             raise BlockedError("BLOCKED: Presidio is not healthy.", extra=status)
-        if self.accuracy == "high" and seen != "high":
-            raise self._downgrade_error(seen)
+        if seen != self.accuracy:
+            raise self._mismatch_error(seen)
         return status
 
     def describe(self) -> str:
@@ -518,8 +559,8 @@ class HttpEngine:
 
 
 def make_engine(cfg: dict, backend: str | None = None):
-    """With accuracy=high, http is used only if the server reports high: `auto` falls back to local,
-    explicit `http` raises BlockedError."""
+    """http is used only if the server reports the requested accuracy (no header = standard):
+    on a mismatch `auto` falls back to local and explicit `http` raises BlockedError."""
     choice = (backend or cfg.get("backend") or "auto").lower()
     mode = accuracy_mode(cfg)
     if choice == "local":
@@ -531,9 +572,6 @@ def make_engine(cfg: dict, backend: str | None = None):
     if choice != "auto":
         raise ValueError(f"Unknown backend '{choice}' (use auto, local or http)")
     http = HttpEngine(cfg)
-    if mode == "high":
-        if http.server_accuracy() == "high":
-            return http
-    elif http.reachable():
+    if http.server_accuracy() == mode:
         return http
     return LocalEngine(cfg)
