@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import APP_ID, __version__
 from .core import MappingStore, restore, scrub
-from .engine import LocalEngine, make_engine
+from .engine import ACCURACY_HEADER, LocalEngine, make_engine
 from .errors import BlockedError, PiiError
 from .extract import extract_bytes
 
@@ -65,6 +65,11 @@ class AppState:
             raise BlockedError((self.engine_error or {}).get("detail", "engine not ready"), extra={"analyzer": "DOWN"})
         return self.engine
 
+    def accuracy(self) -> str:
+        """What this server's detection provides; stamped on every response so http clients never downgrade."""
+        acc = getattr(self.engine, "accuracy", None) or self.cfg.get("accuracy") or "standard"
+        return str(acc).lower()
+
     def shutdown(self):
         for srv in self.servers:
             threading.Thread(target=srv.shutdown, daemon=True).start()
@@ -94,6 +99,7 @@ def _make_handler(state: AppState, mode: str):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(ACCURACY_HEADER, state.accuracy())
             if ctype.startswith("text/html"):
                 self.send_header("Content-Security-Policy",
                                  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -120,11 +126,15 @@ def _make_handler(state: AppState, mode: str):
                 return self._json(403, {"error": "forbidden host"})
             path = self.path.split("?", 1)[0]
             if path == "/health":
+                if "application/json" in (self.headers.get("Accept") or "").lower():
+                    return self._json(200, {"status": "up", "app": APP_ID, "version": __version__,
+                                            "accuracy": state.accuracy(),
+                                            "ready": state.ready.is_set() and not state.engine_error})
                 return self._send(200, b"Presidio Analyzer service is up", "text/plain; charset=utf-8")
             if path == "/v2/status" and state.scrubber is not None:
                 ready = state.ready.is_set() and not state.engine_error
-                return self._json(200 if ready else 503, {**state.scrubber.status(), "ready": ready,
-                                                          "error": state.engine_error})
+                return self._json(200 if ready else 503, {**state.scrubber.status(), "accuracy": state.accuracy(),
+                                                          "ready": ready, "error": state.engine_error})
             if mode == "ui":
                 if path in ("/", "/index.html"):
                     return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
@@ -190,7 +200,7 @@ def _make_handler(state: AppState, mode: str):
             return {
                 "app": APP_ID, "version": __version__, "ready": state.ready.is_set() and not state.engine_error,
                 "loading": not state.ready.is_set(), "error": state.engine_error,
-                "engine": engine.describe() if engine else None,
+                "engine": engine.describe() if engine else None, "accuracy": state.accuracy(),
                 "mapping_dir": str(state.store.dir),
                 "ttl_hours": state.cfg.get("mapping_ttl_hours"),
             }

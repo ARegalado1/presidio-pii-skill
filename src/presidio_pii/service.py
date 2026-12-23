@@ -17,7 +17,7 @@ import threading
 from collections import OrderedDict
 
 from . import __version__
-from .config import data_dir
+from .config import accuracy_mode, data_dir
 from .core import restore_vault, scrub_text_vault
 from .errors import PiiError
 from .vault import Vault
@@ -153,6 +153,7 @@ class Scrubber:
         return out, total, sorted(unresolved)
 
     def status(self) -> dict:
-        return {"app": "presidio-pii", "version": __version__, "vault_entries": len(self.vault),
+        return {"app": "presidio-pii", "version": __version__, "accuracy": accuracy_mode(self.cfg),
+                "vault_entries": len(self.vault),
                 "skip_entity_types": (self.cfg.get("gateway") or {}).get("skip_entity_types", []),
                 **self.stats}

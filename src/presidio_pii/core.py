@@ -12,7 +12,8 @@ import secrets
 import time
 from pathlib import Path
 
-from .errors import PiiError
+from .config import accuracy_mode
+from .errors import BlockedError, PiiError
 
 SESSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 TOKEN_ANY_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_(?:\d+|[0-9a-fA-F]{8}))\s*\]")
@@ -134,7 +135,8 @@ def filter_entities(text: str, entities: list[dict], cfg: dict) -> list[dict]:
         etype, score = ent.get("entity_type"), float(ent.get("score", 0))
         if etype in blocked:
             continue
-        if score < float(min_scores.get(etype, default_min)):
+        # min_scores are tuned for spaCy/Presidio; GLiNER results already passed gliner.threshold.
+        if ent.get("detector") != "gliner" and score < float(min_scores.get(etype, default_min)):
             continue
         if any(s <= ent["start"] and ent["end"] <= e for s, e in allow_spans):
             continue
@@ -151,6 +153,62 @@ def resolve_overlaps(entities: list[dict]) -> list[dict]:
         if not any(ent["start"] < k["end"] and ent["end"] > k["start"] for k in kept):
             kept.append(ent)
     return sorted(kept, key=lambda e: e["start"])
+
+
+def merge_union(entities: list[dict]) -> list[dict]:
+    """High accuracy: overlapping detections become one span covering all of them, so no character
+    flagged by any detector stays exposed. The label comes from the highest-scoring (then longest) member."""
+    merged: list[dict] = []
+    group: list[dict] = []
+    end = -1
+
+    def _flush():
+        if group:
+            best = max(group, key=lambda e: (float(e.get("score", 0)), e["end"] - e["start"]))
+            ent = {**best, "start": min(e["start"] for e in group), "end": max(e["end"] for e in group),
+                   "score": max(float(e.get("score", 0)) for e in group)}
+            ent["detector"] = "+".join(sorted({e.get("detector", "presidio") for e in group}))
+            merged.append(ent)
+
+    for ent in sorted(entities, key=lambda e: (e["start"], -e["end"])):
+        if group and ent["start"] < end:
+            group.append(ent)
+            end = max(end, ent["end"])
+            continue
+        _flush()
+        group, end = [ent], ent["end"]
+    _flush()
+    return merged
+
+
+def _clip_existing_tokens(text: str, entities: list[dict]) -> list[dict]:
+    """High accuracy: cut existing [TYPE_N] tokens out of detections (instead of dropping the whole
+    detection, which could expose a value next to a token), so a merge never swallows a token.
+    Allow-list matches are NOT cut: a broad allow pattern must never expose part of a detected value;
+    filter_entities already drops detections lying wholly inside one, as in standard mode, and a union
+    only ever covers characters that some detector flagged."""
+    spans = [m.span() for m in TOKEN_ANY_RE.finditer(text)]
+    if not spans:
+        return entities
+    out = []
+    for ent in entities:
+        pieces = [(ent["start"], ent["end"])]
+        for a, b in spans:
+            nxt = []
+            for s, e in pieces:
+                if a < e and b > s:
+                    nxt.extend(p for p in ((s, a), (b, e)) if p[1] > p[0])
+                else:
+                    nxt.append((s, e))
+            pieces = nxt
+        for s, e in pieces:
+            while s < e and text[s].isspace():
+                s += 1
+            while e > s and text[e - 1].isspace():
+                e -= 1
+            if any(ch.isalnum() for ch in text[s:e]):
+                out.append({**ent, "start": s, "end": e})
+    return out
 
 
 def _sweep(text: str, spans: list[dict], forward: dict[str, str]) -> list[dict]:
@@ -229,7 +287,15 @@ def _trim_ner_spans(text: str, entities: list[dict]) -> list[dict]:
 
 
 def detect(text: str, engine, cfg: dict) -> list[dict]:
+    """Detections to mask. Filtering (blocked/skipped types, min_scores, allow_list) happens BEFORE any
+    merge, so a merged span's label can never get a sensitive value skipped."""
+    high = accuracy_mode(cfg) == "high"
+    if high and getattr(engine, "accuracy", "standard") != "high":
+        raise BlockedError("High accuracy was requested but the detection engine does not provide it",
+                           extra={"accuracy": "high"})
     ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine)), cfg)
+    if high:
+        return merge_union(_clip_existing_tokens(text, ents))
     return resolve_overlaps(_protect_existing_tokens(text, ents))
 
 
