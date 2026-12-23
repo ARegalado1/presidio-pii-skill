@@ -214,18 +214,34 @@ def _version(dist: str) -> str | None:
         return None
 
 
-def versions(cfg: dict, engine) -> dict:
+def engine_info(engine) -> dict:
+    """What the engine itself reports it runs (not what the config asked for)."""
+    gliner = getattr(engine, "gliner", None)
+    describe = getattr(gliner, "describe", None)
+    ecfg = getattr(engine, "cfg", None)
+    return {
+        "backend": getattr(engine, "name", None) or type(engine).__name__,
+        "accuracy": str(getattr(engine, "accuracy", "standard")),  # same default as core.detect
+        "spacy_model": ecfg.get("spacy_model") if isinstance(ecfg, dict) else None,
+        "gliner_model": describe() if callable(describe) else None,
+        "gliner_threshold": getattr(gliner, "threshold", None),
+    }
+
+
+def versions(cfg: dict, engine, info: dict | None = None) -> dict:
     from . import __version__
 
+    info = info or engine_info(engine)
+    model = info["spacy_model"] or cfg.get("spacy_model")
     describe = getattr(engine, "describe", None)
     return {
         "presidio_pii": __version__,
         "presidio_analyzer": _version("presidio-analyzer"),
         "spacy": _version("spacy"),
-        "spacy_model": cfg.get("spacy_model"),
-        "spacy_model_version": _version(str(cfg.get("spacy_model") or "").replace("-", "_")),
+        "spacy_model": model,
+        "spacy_model_version": _version(str(model or "").replace("-", "_")),
         "engine": describe() if callable(describe) else type(engine).__name__,
-        "accuracy": cfg.get("accuracy", "standard"),
+        "accuracy": info["accuracy"],
         "presets": list(cfg.get("presets") or []),
         "python": platform.python_version(),
         "platform": sys.platform,
@@ -233,9 +249,16 @@ def versions(cfg: dict, engine) -> dict:
 
 
 def run(cfg: dict, engine, split: str = "test", limit: int | None = None) -> dict:
-    """Score `engine` on a split through core.detect. Engine errors (BlockedError) propagate."""
+    """Score `engine` on a split through core.detect. Engine errors (BlockedError) propagate.
+    Raises PiiError if the engine does not run the accuracy the config asks for."""
+    from .config import accuracy_mode
     from .core import detect
 
+    info = engine_info(engine)
+    wanted = accuracy_mode(cfg)
+    if info["accuracy"] != wanted:
+        raise PiiError(f"The engine runs accuracy {info['accuracy']!r} but the benchmark asked for {wanted!r}",
+                       extra={"accuracy": wanted, "engine_accuracy": info["accuracy"]})
     docs = load_split(split)
     if limit is not None:
         if int(limit) < 1:
@@ -253,7 +276,8 @@ def run(cfg: dict, engine, split: str = "test", limit: int | None = None) -> dic
         "split": split,
         "latency_ms": {"p50": round(_percentile(latencies, 50), 2) if latencies else None,
                        "p95": round(_percentile(latencies, 95), 2) if latencies else None},
-        "versions": versions(cfg, engine),
+        "engine_info": info,
+        "versions": versions(cfg, engine, info),
     })
     return result
 
@@ -266,19 +290,39 @@ def _pct(value) -> str:
     return "-" if value is None else f"{value * 100:.1f}%"
 
 
-def _run_label(r: dict) -> str:
-    v = r.get("versions", {})
-    label = f"{v.get('engine', '?')} {v.get('accuracy', 'standard')}"
+def _run_labels(results: list[dict]) -> list[str]:
+    """Short column headings: the accuracy mode, plus the split if runs differ, #n for repeats."""
+    splits = {r.get("split") for r in results}
+    labels, seen = [], Counter()
+    for r in results:
+        base = (r.get("engine_info") or {}).get("accuracy") or r.get("versions", {}).get("accuracy", "standard")
+        if len(splits) > 1:
+            base += f" ({r.get('split', '?')})"
+        seen[base] += 1
+        labels.append(base if seen[base] == 1 else f"{base} #{seen[base]}")
+    return labels
+
+
+def _details(label: str, r: dict) -> str:
+    v, e = r.get("versions", {}), r.get("engine_info") or {}
+    parts = [f"{v.get('engine', '?')}", f"backend {e.get('backend', '?')}"]
+    model = e.get("spacy_model") or v.get("spacy_model")
+    if model:
+        parts.append(f"spaCy {model} {v.get('spacy_model_version') or ''}".strip())
+    if e.get("gliner_model"):
+        parts.append(f"GLiNER {e['gliner_model']} threshold {e.get('gliner_threshold')}")
+    parts.append(f"presidio-pii {v.get('presidio_pii')}, presidio-analyzer {v.get('presidio_analyzer')}")
+    parts.append(f"{r.get('split', '?')} split")
     if v.get("presets"):
-        label += " +" + ",".join(v["presets"])
-    return f"{label} ({r.get('split', '?')})"
+        parts.append("presets " + ",".join(v["presets"]))
+    return f"- {label}: " + "; ".join(parts)
 
 
 def format_report(results: list[dict]) -> str:
-    """Markdown table comparing benchmark runs, one column per run."""
+    """Markdown table comparing benchmark runs, one column per run; engine details under the table."""
     if not results:
         return "No benchmark results.\n"
-    cols = [_run_label(r) for r in results]
+    cols = _run_labels(results)
     lines = ["| metric | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
 
     def row(name, fn):
@@ -303,9 +347,8 @@ def format_report(results: list[dict]) -> str:
     row("top false-positive types", lambda r: ", ".join(f"{k} {v}" for k, v in
                                                        list(r["overall"].get("fp_types", {}).items())[:3]) or "-")
     row("latency p50 / p95 (ms)", lambda r: f"{r['latency_ms']['p50']} / {r['latency_ms']['p95']}")
-    row("presidio-pii / analyzer / spaCy model",
-        lambda r: f"{r['versions'].get('presidio_pii')} / {r['versions'].get('presidio_analyzer')} / "
-                  f"{r['versions'].get('spacy_model')} {r['versions'].get('spacy_model_version') or ''}".strip())
+    lines.append("")
+    lines += [_details(label, r) for label, r in zip(cols, results)]
     return "\n".join(lines) + "\n"
 
 
