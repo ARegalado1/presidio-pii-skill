@@ -301,11 +301,64 @@ def test_format_report():
             bench.run(CFG, EmptyEngine(), split="dev", limit=10)]
     report = bench.format_report(runs)
     lines = report.strip().splitlines()
-    assert lines[0].startswith("| metric |") and "oracle-perfect standard (dev)" in lines[0]
-    assert all(line.count("|") == 4 for line in lines)
-    assert any("PERSON" in line and "100.0%" in line for line in lines)
+    table = [line for line in lines if line.startswith("|")]
+    assert lines[0] == "| metric | standard | standard #2 |"
+    assert all(line.count("|") == 4 for line in table)
+    assert any("PERSON" in line and "100.0%" in line for line in table)
     assert "character precision" in report and "latency" in report
+    details = lines[len(table):]
+    assert any(line.startswith("- standard:") and "oracle-perfect" in line and "dev split" in line for line in details)
+    assert any(line.startswith("- standard #2:") and "EmptyEngine" in line for line in details)
     assert bench.format_report([]).strip()
+
+
+class FakeGliner:
+    threshold = 0.42
+
+    def describe(self):
+        return "acme/gliner-test@0123456789ab"
+
+
+class HighOracle(OracleEngine):
+    """Looks like a local high-accuracy engine to bench (name, accuracy, gliner, cfg)."""
+    name = "local"
+    accuracy = "high"
+
+    def __init__(self, docs):
+        super().__init__(docs)
+        self.gliner = FakeGliner()
+        self.cfg = {"spacy_model": "en_core_web_test"}
+
+    def describe(self):
+        return "local (fake; accuracy high)"
+
+
+def test_run_records_engine_details_from_the_engine():
+    r = bench.run({**CFG, "accuracy": "high"}, HighOracle(DATA["dev"]), split="dev", limit=5)
+    assert r["engine_info"] == {"backend": "local", "accuracy": "high", "spacy_model": "en_core_web_test",
+                                "gliner_model": "acme/gliner-test@0123456789ab", "gliner_threshold": 0.42}
+    assert r["versions"]["accuracy"] == "high"
+    plain = bench.run(CFG, OracleEngine(DATA["dev"]), split="dev", limit=5)
+    assert plain["engine_info"] == {"backend": "OracleEngine", "accuracy": "standard", "spacy_model": None,
+                                    "gliner_model": None, "gliner_threshold": None}
+
+
+def test_run_refuses_engine_with_different_accuracy():
+    with pytest.raises(PiiError, match="accuracy"):
+        bench.run(CFG, HighOracle(DATA["dev"]), split="dev", limit=5)  # asked standard, engine runs high
+    with pytest.raises(PiiError, match="accuracy"):
+        bench.run({**CFG, "accuracy": "high"}, OracleEngine(DATA["dev"]), split="dev", limit=5)
+
+
+def test_format_report_compares_standard_and_high():
+    runs = [bench.run(CFG, OracleEngine(DATA["dev"]), split="dev", limit=20),
+            bench.run({**CFG, "accuracy": "high"}, HighOracle(DATA["dev"]), split="dev", limit=20)]
+    lines = bench.format_report(runs).strip().splitlines()
+    assert lines[0] == "| metric | standard | high |"
+    high = next(line for line in lines if line.startswith("- high:"))
+    assert "local" in high and "GLiNER acme/gliner-test@0123456789ab" in high and "threshold 0.42" in high
+    assert "en_core_web_test" in high
+    assert "GLiNER" not in next(line for line in lines if line.startswith("- standard:"))
 
 
 @pytest.mark.engine
