@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Optional high-accuracy mode (`--accuracy high`, `[accurate]` extra, `presidio-pii models download`): Presidio plus GLiNER, pinned and offline after download.
+- `presidio-pii verify`: a leak test that shows what an AI provider receives with and without the proxy.
+- `presidio-pii bench`: a labelled fictional small-business benchmark. See `docs/BENCHMARK.md`.
+
+### Fixed
+
+- A value sitting on the 100,000-character cut in very long text could be only partly hidden.
+- Text that already contained a token such as `[PERSON_1]` could be restored with the wrong value.
+- Detection no longer tries to download the public suffix list or a missing spaCy model.
+- Analysis errors no longer include the underlying exception text, which could contain input.
+
+### Changed
+
+- The app and gateway refuse to reuse a running instance that has a different accuracy or does not report one. Stop an older version before starting this one.
+
 ## 2.0.0 (2026-12-15)
 
 v1 was an agent skill made of shell scripts plus two Presidio Docker containers. 2.0 replaces it with an installable Python tool.
