@@ -186,7 +186,7 @@ def test_windows_find_start_middle_end_with_exact_offsets(model_cls):
 
 def test_entities_straddling_every_window_boundary():
     det = _gliner(FakeGliner())
-    max_words, fits = det._limits(det._model)
+    max_words, fits = det._limits(det.load())
     base = _long_text(120, [])
     cuts = {b for _, b in plan_windows(base, fits, max_words, det.overlap_words)}
     assert len(cuts) > 3
@@ -201,7 +201,7 @@ def test_long_text_without_whitespace():
     text = ("ab12" * 700) + "Card:4111111111111111;" + ("zz" * 900) + "Mail:jane.roe@example.com;" + ("q7" * 1100)
     assert " " not in text
     det = _gliner(FakeGliner())
-    max_words, fits = det._limits(det._model)
+    max_words, fits = det._limits(det.load())
     windows = plan_windows(text, fits, max_words, det.overlap_words)
     covered = set()
     for a, b in windows:
@@ -542,7 +542,7 @@ def test_outer_chunks_overlap(cfg):
     assert _spans(short, detect(short, eng, cfg)) == ["305-555-0147"] and eng.calls == [len(short)]
 
 
-@pytest.mark.parametrize("bad", ["NaN", float("nan"), float("inf"), 0, -0.1, 1.5, "0.5", True, None])
+@pytest.mark.parametrize("bad", ["NaN", float("nan"), float("inf"), 0, -0.1, 1, 1.0, 1.5, "0.5", True, None])
 def test_bad_gliner_threshold_rejected(bad):
     with pytest.raises(PiiError):
         GlinerDetector({**HIGH, "gliner": {"threshold": bad}}, model=FakeGliner())
@@ -570,14 +570,20 @@ def test_load_config_rejects_bad_gliner_settings_in_high_mode(isolated):
         load_config()
     user_config(isolated, {"gliner": {"threshold": "NaN"}})  # standard mode never uses the block
     assert load_config()["accuracy"] == "standard"
-    assert GlinerDetector({**HIGH, "gliner": {"threshold": 1}}, model=FakeGliner()).threshold == 1.0
+    assert GlinerDetector({**HIGH, "gliner": {"threshold": 0.99}}, model=FakeGliner()).threshold == 0.99
 
 
-def test_health_proves_gliner_detects():
+def test_health_proves_gliner_detects(loadable):
+    loadable(Counting(patterns={}))
+    eng = LocalEngine(HIGH)
+    eng._analyzer = FakeAnalyzer()
     with pytest.raises(BlockedError) as exc:
-        _local(HIGH, model=FakeGliner(patterns={})).health()
+        eng.health()
     assert "GLiNER" in exc.value.message
-    assert _local(HIGH).health()["status"] == "healthy"
+    loadable(Counting())
+    eng = LocalEngine(HIGH)
+    eng._analyzer = FakeAnalyzer()
+    assert eng.health()["status"] == "healthy"
 
 
 def test_missing_spacy_model_blocks_without_download(monkeypatch):
@@ -824,3 +830,235 @@ def test_running_instance_without_accuracy_is_not_reused(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------------------------------------------------------------------------- second review
+class EdgeEngine:
+    """Adversarial Presidio stand-in: also matches cut fragments, and scores a match touching the edge of
+    the text it was given (a likely fragment) HIGHER than a complete value."""
+    RX = {"PERSON": r"\bAna(?: Ruiz)?\b", "EMAIL_ADDRESS": r"[\w.]+@[\w-]+(?:\.[\w-]+)+",
+          "PHONE_NUMBER": r"\b\d{3}-\d{3}-\d{2,4}\b", "CREDIT_CARD": r"\b4111(?: \d{4}){1,3}\b",
+          "STREET_ADDRESS": r"\b\d+ Coral(?: Way)?\b"}
+
+    def __init__(self, accuracy):
+        self.accuracy = accuracy
+
+    def analyze(self, text, ad_hoc=None):
+        return [{"entity_type": k, "start": m.start(), "end": m.end(),
+                 "score": 0.99 if m.start() == 0 or m.end() == len(text) else 0.85}
+                for k, rx in self.RX.items() for m in re.finditer(rx, text)]
+
+
+def _covered(ents, start, end):
+    return any(e["start"] <= start and end <= e["end"] for e in ents)
+
+
+@pytest.mark.parametrize("cfg", [HIGH, STD], ids=["high", "standard"])
+def test_value_sliding_across_the_chunk_cut_stays_masked(cfg):
+    from presidio_pii.core import CHUNK
+
+    filler = "lorem ipsum dolor sit amet "
+    pad = filler * (CHUNK // len(filler) + 2)
+    eng = EdgeEngine(cfg["accuracy"])
+    for value in ("Ana Ruiz", "ana.ruiz@example.com", "305-555-0147", "4111 1111 1111 1111", "1180 Coral Way"):
+        short = f"Contact {value} today."
+        if not _covered(detect(short, eng, cfg), 8, 8 + len(value)):
+            continue
+        for start in range(CHUNK - len(value) - 2, CHUNK + 3):
+            text = pad[:start - 1] + " " + value + " " + pad[:3000]
+            ents = detect(text, eng, cfg)
+            assert _covered(ents, start, start + len(value)), (value, start - CHUNK)
+
+
+def test_identical_spans_from_two_chunks_keep_the_highest_score():
+    from presidio_pii.core import CHUNK, _analyze
+
+    text = "word " * (CHUNK // 5 + 1000)
+
+    class Two:
+        accuracy = "standard"
+        calls = 0
+
+        def analyze(self, chunk, ad_hoc=None):
+            Two.calls += 1
+            s = CHUNK - 1500 - (0 if Two.calls == 1 else (len(text) - len(chunk)))
+            return [{"entity_type": "PERSON", "start": s, "end": s + 4, "score": 0.5 if Two.calls == 1 else 0.95}]
+
+    got = _analyze(text, Two())
+    assert [(e["start"], e["score"]) for e in got] == [(CHUNK - 1500, 0.95)]
+
+
+@pytest.mark.parametrize("cfg", [HIGH, STD], ids=["high", "standard"])
+def test_detection_ending_at_the_cut_is_kept(cfg):
+    """The next chunk sees more context and may not re-find the value (here: "Ana Ruiz LLC")."""
+    from presidio_pii.core import CHUNK
+
+    class Context:
+        accuracy = cfg["accuracy"]
+
+        def analyze(self, text, ad_hoc=None):
+            return [{"entity_type": "PERSON", "start": m.start(), "end": m.end(), "score": 0.85}
+                    for m in re.finditer(r"\bAna Ruiz\b(?! LLC)", text)]
+
+    head = ("lorem ipsum " * (CHUNK // 12 + 1))[:CHUNK - len("Contact Ana Ruiz")] + "Contact Ana Ruiz"
+    text = head + " LLC for repairs. " + "lorem ipsum " * 300
+    assert _covered(detect(text, Context(), cfg), CHUNK - 8, CHUNK)
+
+
+@pytest.mark.engine
+def test_real_engine_values_on_the_chunk_cut(tmp_path):
+    from presidio_pii.core import CHUNK
+
+    cfg = {**load_config(), "accuracy": "standard"}
+    eng = LocalEngine(cfg)
+    filler = "the crew checked the pump and logged the readings before lunch. "
+    pad = filler * (CHUNK // len(filler) + 2)
+    cases = [("Contact Ana Ruiz", " LLC for repairs.", "Ana Ruiz", CHUNK),
+             ("Write to ", " today.", "maria.gonzalez.billing.department@example.com", None)]
+    for before, after, value, end in cases:
+        short = before + (value if end else value) + after if end else before + value + after
+        sv = short.index(value)
+        assert _covered(detect(short, eng, cfg), sv, sv + len(value)), f"control: {value} not masked in short text"
+        if end:  # value ends exactly at the cut
+            head = pad[:CHUNK - len(before)] + before
+        else:  # value straddles the cut
+            head = pad[:CHUNK - len(before) - len(value) // 2] + before + value[:len(value) // 2]
+            value_rest = value[len(value) // 2:]
+        text = head + (value_rest if not end else "") + after + pad[:3000]
+        start = text.index(value)
+        assert _covered(detect(text, eng, cfg), start, start + len(value)), value
+
+
+@pytest.fixture
+def loadable(monkeypatch):
+    """Make GlinerDetector.load() take its real path with a stub `gliner` module returning `model`."""
+    import sys
+    import types
+
+    import presidio_pii.engine as engine_mod
+
+    def use(model):
+        stub = types.ModuleType("gliner")
+        stub.GLiNER = types.SimpleNamespace(from_pretrained=lambda *a, **k: model)
+        monkeypatch.setitem(sys.modules, "gliner", stub)
+        monkeypatch.setattr(engine_mod, "_bundle_ok", lambda *a: True)
+        monkeypatch.setattr(engine_mod, "_write_runtime_config", lambda *a: None)
+    return use
+
+
+class Counting(FakeGliner):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.texts = []
+
+    def eval(self):
+        return self
+
+    def predict_entities(self, text, labels, threshold=0.5, flat_ner=True):
+        self.texts.append(text)
+        return super().predict_entities(text, labels, threshold, flat_ner)
+
+
+def test_scrub_blocks_when_gliner_detects_nothing(tmp_path, loadable):
+    loadable(Counting(patterns={}))
+    eng = LocalEngine(HIGH)
+    eng._analyzer = FakeAnalyzer()
+    with pytest.raises(BlockedError) as exc:
+        scrub("Call Jane Roe", eng, HIGH, MappingStore(tmp_path / "m"), "g0")
+    assert "self-test" in exc.value.message and "Jane" not in exc.value.message
+
+
+def test_positive_control_accepts_custom_labels(tmp_path, loadable):
+    from presidio_pii.engine import CONTROL_SAMPLE
+
+    model = Counting()
+    loadable(model)
+    labels = {k: None for k in gliner_config({})["labels"] if k != "boat name"}
+    cfg = {**HIGH, "gliner": {**HIGH["gliner"], "labels": {**labels, "boat name": "VESSEL_NAME"}}}
+    eng = LocalEngine(cfg)
+    eng._analyzer = FakeAnalyzer()
+    assert list(eng.gliner.labels) == ["boat name"]  # does not cover the control sample
+    scrub("Call Jane Roe", eng, cfg, MappingStore(tmp_path / "m"), "g1")
+    scrub("Call Kofi Mensah", eng, cfg, MappingStore(tmp_path / "m"), "g1")
+    assert model.texts.count(CONTROL_SAMPLE) == 1  # the control ran once, at load
+
+
+def test_reserved_ids_survive_later_scrubs_in_the_session(tmp_path):
+    from presidio_pii.core import restore
+
+    def fn(t):
+        return [at(t, v, "PERSON", 0.95) for v in ("Maria Gonzalez", "Jane Roe", "Kofi Mensah") if v in t]
+
+    eng = FakeEngine(fn, accuracy="standard")
+    store = MappingStore(tmp_path / "m")
+    first = "Ask [PERSON_2] Maria Gonzalez about it"
+    r1 = scrub(first, eng, STD, store, "s1")
+    scrub("Jane Roe", eng, STD, store, "s1")
+    assert restore(r1["text"], store, "s1", keep=True)["text"] == first
+    # nothing detected: the reservation is still saved
+    r2 = scrub("Ask [person_1] about it", eng, STD, store, "s2")
+    assert r2["mapping_file"]
+    scrub("Jane Roe", eng, STD, store, "s2")
+    assert restore(r2["text"], store, "s2", keep=True)["text"] == "Ask [person_1] about it"
+    # bare forms that lenient restore accepts are reserved too
+    bare = "Ask PERSON_1 and person_2 about Jane Roe"
+    r3 = scrub(bare, eng, STD, store, "s3")
+    assert restore(r3["text"], store, "s3", keep=True)["text"] == bare
+    # no tokens and no detections: no mapping file
+    r4 = scrub("nothing to see here", eng, STD, store, "s4")
+    assert r4["mapping_file"] is None and not store.path("s4").exists()
+
+
+def test_old_mapping_files_without_reserved_key(tmp_path):
+    from presidio_pii.core import restore
+
+    store = MappingStore(tmp_path / "m")
+    store.save("old", {"session_id": "old", "created": 1, "updated": 1, "reverse_map": {"[PERSON_1]": "Kofi Mensah"},
+                       "entity_count": 1, "entity_types": ["PERSON"]})
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)] if "Jane Roe" in t else [], accuracy="standard")
+    r = scrub("Jane Roe met [PERSON_1]", eng, STD, store, "old")
+    assert r["detections"][0]["token"] == "[PERSON_2]"
+    assert restore(r["text"], store, "old")["text"] == "Jane Roe met Kofi Mensah"
+
+
+def test_tracebacks_do_not_contain_input():
+    import traceback
+
+    secret = "Jane Roe 305-555-0142"
+
+    def tb(exc_info):
+        return "".join(traceback.format_exception(exc_info.value))
+
+    class Boom:
+        def analyze(self, **kw):
+            raise ValueError(f"cannot parse {kw['text']}")
+
+    eng = LocalEngine(STD)
+    eng._analyzer = Boom()
+    with pytest.raises(BlockedError) as exc:
+        eng.analyze(secret)
+    assert "Jane" not in tb(exc)
+
+    http = HttpEngine(STD)
+
+    def bad_request(url, data, timeout=30):
+        raise ValueError(f"echo {data['text']}")
+
+    http._request = bad_request
+    with pytest.raises(BlockedError) as exc:
+        http.analyze(secret)
+    assert "Jane" not in tb(exc)
+    http._request = lambda url, data, timeout=30: ([{"start": 0, "end": 4, "oops": data["text"]}], "standard")
+    with pytest.raises(BlockedError) as exc:
+        http.analyze(secret)
+    assert "Jane" not in tb(exc)
+
+    class Echo(FakeGliner):
+        def predict_entities(self, text, labels, threshold=0.5, flat_ner=True):
+            if "Jane" in text:
+                raise ValueError(f"echo {text}")
+            return super().predict_entities(text, labels, threshold, flat_ner)
+
+    with pytest.raises(BlockedError) as exc:
+        _gliner(Echo()).predict(secret)
+    assert "Jane" not in tb(exc)

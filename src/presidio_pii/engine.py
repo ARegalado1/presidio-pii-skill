@@ -91,6 +91,9 @@ _ENCODER_FILES = {"config.json", "tokenizer_config.json", "tokenizer.json", "spm
 PIECE_CHARS = 64          # longest unbroken run a window may not cut inside
 FALLBACK_MAX_CHARS = 1000  # window cap when the model exposes no tokenizer to measure with
 BATCH_SIZE = 8
+# Positive control, run once at load with the BUNDLED labels (custom labels may not cover it) and the
+# configured threshold: if the model finds nothing here, it is broken or the threshold disables it.
+CONTROL_SAMPLE = "Please call John Smith at 305-555-0100 or email john.smith@example.com."
 
 
 def _pins(g: dict) -> tuple[str, str, str, str]:
@@ -260,7 +263,7 @@ class GlinerDetector:
         self.window_words = self.g["window_words"]
         self.overlap_words = self.g["overlap_words"]
         self.cfg = cfg
-        self._model = model
+        self._model = model  # a model passed in (tests) is used as is; the self-test runs on real loads
         self._fits = None
         self._lock = threading.Lock()
 
@@ -293,8 +296,20 @@ class GlinerDetector:
                 model.eval()
             except Exception as exc:
                 raise BlockedError(f"GLiNER failed to load: {exc.__class__.__name__}: {exc}", extra=down) from exc
+            self._control(model, down)
             self._model = model
             return model
+
+    def _control(self, model, down: dict) -> None:
+        labels = list(gliner_config({})["labels"])
+        try:
+            found = model.predict_entities(CONTROL_SAMPLE, labels, threshold=self.threshold, flat_ner=True)
+        except Exception as exc:
+            raise BlockedError(f"GLiNER self-test failed: {exc.__class__.__name__}", extra=down) from None
+        if not found:
+            raise BlockedError(f"GLiNER found nothing in its self-test at threshold {self.threshold}; high accuracy "
+                               "would not work. Lower gliner.threshold or run `presidio-pii models download` again.",
+                               extra=down)
 
     def _limits(self, model):
         """(max_words, fits) for this model: exact sub-word counting when the tokenizer is reachable."""
@@ -339,7 +354,7 @@ class GlinerDetector:
                 found = [(a, b, ent) for (a, b), ents in zip(windows, batches) for ent in ents]
         except Exception as exc:  # never echo text: exception messages can quote input
             raise BlockedError(f"GLiNER analysis failed: {exc.__class__.__name__}",
-                               extra={"backend": "local", "accuracy": "high"}) from exc
+                               extra={"backend": "local", "accuracy": "high"}) from None
         out = []
         for a, b, ent in found:
             etype = self.labels.get(ent.get("label"))
@@ -425,7 +440,7 @@ class LocalEngine:
                 results = analyzer.analyze(text=text, language=self.cfg.get("language", "en"),
                                            ad_hoc_recognizers=extra or None)
         except Exception as exc:
-            raise BlockedError(f"Presidio analysis failed: {_safe_error(exc)}", extra={"backend": self.name}) from exc
+            raise BlockedError(f"Presidio analysis failed: {_safe_error(exc)}", extra={"backend": self.name}) from None
         out = [{"entity_type": r.entity_type, "start": r.start, "end": r.end, "score": float(r.score)} for r in results]
         if self.gliner is not None:
             out.extend(self.gliner.predict(text))
@@ -434,10 +449,7 @@ class LocalEngine:
     HEALTH_SAMPLE = "Health check for John Smith at 305-555-0100."
 
     def health(self) -> dict:
-        found = self.analyze(self.HEALTH_SAMPLE)
-        if self.gliner is not None and not any(e.get("detector") == "gliner" for e in found):
-            raise BlockedError("GLiNER returned no detections on the health-check sample; high accuracy is not working",
-                               extra={"analyzer": "DOWN", "backend": self.name, "accuracy": "high"})
+        self.analyze(self.HEALTH_SAMPLE)  # in high accuracy, loading ran GLiNER's self-test
         status = {"status": "healthy", "backend": self.name, "analyzer": "up", "anonymizer": "built-in",
                   "model": self.cfg.get("spacy_model"), "accuracy": self.accuracy}
         if self.gliner is not None:
@@ -515,7 +527,7 @@ class HttpEngine:
             results, seen = self._request(f"{self.analyzer_url}/analyze", payload)
         except Exception as exc:
             raise BlockedError(f"Presidio analyzer at {self.analyzer_url} is not responding: {_safe_error(exc)}",
-                               extra={"analyzer": "DOWN", "backend": self.name}) from exc
+                               extra={"analyzer": "DOWN", "backend": self.name}) from None
         if seen != self.accuracy:  # checked on every response, not once
             raise self._mismatch_error(seen)
         if not isinstance(results, list):
@@ -530,7 +542,7 @@ class HttpEngine:
                 out.append(ent)
         except Exception as exc:
             raise BlockedError(f"Presidio analyzer returned an unexpected response: {_safe_error(exc)}",
-                               extra={"backend": self.name}) from exc
+                               extra={"backend": self.name}) from None
         return out
 
     def health(self) -> dict:

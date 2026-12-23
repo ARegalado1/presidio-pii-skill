@@ -89,7 +89,7 @@ _ENTITY_TYPE_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 
 
 def validate_gliner(g: dict) -> dict:
-    """Raise PiiError unless threshold is a finite number in (0, 1], the window settings are integers
+    """Raise PiiError unless threshold is a finite number in (0, 1), the window settings are integers
     with 0 < overlap_words < window_words, and labels map non-empty names to ENTITY_TYPE names."""
     from .errors import PiiError
 
@@ -105,8 +105,8 @@ def validate_gliner(g: dict) -> dict:
             raise PiiError(f"gliner.{key} must be a whole number, got {v!r}")
         return v
 
-    if not 0 < _number("threshold") <= 1:
-        raise PiiError(f"gliner.threshold must be above 0 and at most 1, got {g.get('threshold')!r}")
+    if not 0 < _number("threshold") < 1:  # 1 would silently disable GLiNER
+        raise PiiError(f"gliner.threshold must be above 0 and below 1, got {g.get('threshold')!r}")
     window, overlap = _int("window_words"), _int("overlap_words")
     if not 0 < overlap < window:
         raise PiiError("gliner.overlap_words must be positive and smaller than gliner.window_words")

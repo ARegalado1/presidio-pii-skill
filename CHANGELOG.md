@@ -10,10 +10,10 @@
 
 ### Fixed
 
-- A value sitting on the 100,000-character cut in very long text could be only partly hidden.
-- Text that already contained a token such as `[PERSON_1]` could be restored with the wrong value.
+- In text longer than 100,000 characters, a value on the boundary between two analysed pieces could be only partly hidden or missed. The pieces now overlap by 2,000 characters, every detection from every piece is kept, and overlapping detections of the same type from two pieces are joined into one.
+- Text that already contained a token such as `[PERSON_1]` or `PERSON_1` could be restored with the wrong value. Token numbers found in the input are no longer handed out in that session, including in later scrubs; they are saved in the session's mapping file.
 - Detection no longer tries to download the public suffix list or a missing spaCy model.
-- Analysis errors no longer include the underlying exception text, which could contain input.
+- Analysis errors and their tracebacks no longer include the underlying exception text, which could contain input. They name the exception type only, plus the HTTP status or network error type for a remote analyzer.
 
 ### Changed
 
