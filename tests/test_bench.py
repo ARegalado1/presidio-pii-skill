@@ -416,5 +416,5 @@ def test_benchmark_doc_headings_and_scope():
     headings = [line for line in doc.splitlines() if line.startswith("| metric |")]
     assert headings and all(h == "| metric | standard (dev) | standard (test) |" or
                             set(h.strip("| ").split(" | ")[1:]) <= {"standard", "high"} for h in headings)
-    assert "<!-- held-out results -->" in doc
+    assert "| metric | standard | high |" in headings and "<!-- held-out results -->" not in doc
     assert "command-line and app settings" in doc and "`ORGANIZATION` row does not apply" in doc
