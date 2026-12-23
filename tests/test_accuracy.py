@@ -25,7 +25,7 @@ HIGH = {"accuracy": "high", "blocked_entity_types": ["URL"], "min_scores": {"PER
 STD = {**HIGH, "accuracy": "standard"}
 
 GL_PATTERNS = {
-    "person": r"\b(?:Jane Roe|Kofi Mensah|Ana Ruiz)\b",
+    "person": r"\b(?:Jane Roe|Kofi Mensah|Ana Ruiz|John Smith)\b",
     "email": r"\b[a-z][\w.]*@example\.com\b",
     "credit card number": r"\b4111(?:[ -]?1111){3}\b",
     "phone number": r"\b305-555-01\d\d\b",
@@ -489,3 +489,338 @@ def test_real_high_mode_end_to_end(real_detector, tmp_path):
     r = scrub(text, eng, cfg, MappingStore(tmp_path / "m"), "real1")
     for v in ("Dana Whitfield", "Sea Lark", "4111 1111 1111 1111"):
         assert v not in r["text"], v
+
+
+# ---------------------------------------------------------------------------- review fixes
+def _spans(text, ents):
+    return [text[e["start"]:e["end"]] for e in ents]
+
+
+def test_high_trim_keeps_every_piece_and_single_char_names():
+    text = "Ask Jane\nRoe or Jane\tSmith or 李 today"
+
+    def fn(t):
+        return [at(t, "Jane\nRoe", "PERSON", 0.9), at(t, "Jane\tSmith", "PERSON", 0.5, "gliner"),
+                at(t, "李", "PERSON", 0.9), at(t, "李", "PERSON", 0.6, "gliner")]
+
+    got = _spans(text, detect(text, FakeEngine(fn), HIGH))
+    assert got == ["Jane", "Roe", "Jane", "Smith", "李"]
+    # standard mode unchanged: best piece only, one-character names dropped
+    std = _spans(text, detect(text, FakeEngine(lambda t: [e for e in fn(t) if "detector" not in e], "standard"), STD))
+    assert std == ["Jane"]
+
+
+class RegexEngine:
+    """Presidio stand-in: phones and test cards by regex; records each call's length."""
+    RX = {"PHONE_NUMBER": r"\b305-555-01\d\d\b", "CREDIT_CARD": r"\b4111(?: 1111){3}\b"}
+
+    def __init__(self, accuracy):
+        self.accuracy, self.calls = accuracy, []
+
+    def analyze(self, text, ad_hoc=None):
+        self.calls.append(len(text))
+        return [{"entity_type": k, "start": m.start(), "end": m.end(), "score": 0.9}
+                for k, rx in self.RX.items() for m in re.finditer(rx, text)]
+
+
+@pytest.mark.parametrize("cfg", [HIGH, STD], ids=["high", "standard"])
+def test_outer_chunks_overlap(cfg):
+    from presidio_pii.core import CHUNK
+
+    filler = "lorem ipsum dolor sit amet "
+    for value, offset in (("305-555-0147", 6), ("4111 1111 1111 1111", 9)):
+        head = (filler * (CHUNK // len(filler) + 1))[:CHUNK - offset - 1] + " "
+        inside = (filler * 40)[:1000]
+        text = head[:CHUNK - 1500] + " 305-555-0122 " + head[CHUNK - 1486:] + value + " " + inside * 30
+        assert text.index(value) < CHUNK < text.index(value) + len(value)
+        eng = RegexEngine(cfg["accuracy"])
+        got = _spans(text, detect(text, eng, cfg))
+        assert got.count(value) == 1 and got.count("305-555-0122") == 1, got
+        assert len(eng.calls) >= 2
+    short = "x " * 1000 + "305-555-0147"
+    eng = RegexEngine(cfg["accuracy"])
+    assert _spans(short, detect(short, eng, cfg)) == ["305-555-0147"] and eng.calls == [len(short)]
+
+
+@pytest.mark.parametrize("bad", ["NaN", float("nan"), float("inf"), 0, -0.1, 1.5, "0.5", True, None])
+def test_bad_gliner_threshold_rejected(bad):
+    with pytest.raises(PiiError):
+        GlinerDetector({**HIGH, "gliner": {"threshold": bad}}, model=FakeGliner())
+
+
+@pytest.mark.parametrize("bad", [{"window_words": "x"}, {"window_words": 0}, {"window_words": 1.5},
+                                 {"window_words": True}, {"overlap_words": 0}, {"overlap_words": 30},
+                                 {"overlap_words": -1}, {"labels": []}, {"labels": {"": "PERSON"}},
+                                 {"labels": {"person": 5}}, {"labels": {"person": "a person"}}])
+def test_bad_gliner_settings_rejected(bad):
+    g = {"window_words": 30, "overlap_words": 10, **bad}
+    if "labels" in bad:  # replace, not merge, so the bad labels are what remains
+        with pytest.raises(PiiError):
+            from presidio_pii.config import validate_gliner
+
+            validate_gliner({**gliner_config({}), "labels": bad["labels"]})
+        return
+    with pytest.raises(PiiError):
+        GlinerDetector({**HIGH, "gliner": g}, model=FakeGliner())
+
+
+def test_load_config_rejects_bad_gliner_settings_in_high_mode(isolated):
+    user_config(isolated, {"accuracy": "high", "gliner": {"threshold": "NaN"}})
+    with pytest.raises(PiiError):
+        load_config()
+    user_config(isolated, {"gliner": {"threshold": "NaN"}})  # standard mode never uses the block
+    assert load_config()["accuracy"] == "standard"
+    assert GlinerDetector({**HIGH, "gliner": {"threshold": 1}}, model=FakeGliner()).threshold == 1.0
+
+
+def test_health_proves_gliner_detects():
+    with pytest.raises(BlockedError) as exc:
+        _local(HIGH, model=FakeGliner(patterns={})).health()
+    assert "GLiNER" in exc.value.message
+    assert _local(HIGH).health()["status"] == "healthy"
+
+
+def test_missing_spacy_model_blocks_without_download(monkeypatch):
+    import spacy.cli
+
+    calls = []
+    monkeypatch.setattr(spacy.cli, "download", lambda *a, **k: calls.append(a))
+    with pytest.raises(BlockedError) as exc:
+        LocalEngine({**STD, "spacy_model": "xx_presidio_pii_missing_model"}).load()
+    assert calls == [] and "xx_presidio_pii_missing_model" in exc.value.message
+
+
+@pytest.mark.engine
+def test_detection_is_fully_offline(monkeypatch, tmp_path):
+    import socket
+
+    import tldextract.tldextract as tld
+
+    attempts = []
+    real_connect = socket.socket.connect
+
+    def guard(self, addr):
+        host = addr[0] if isinstance(addr, tuple) else str(addr)
+        if host not in ("127.0.0.1", "::1", "localhost"):
+            attempts.append(host)
+            raise OSError("network blocked by test")
+        return real_connect(self, addr)
+
+    monkeypatch.setattr(socket.socket, "connect", guard)
+    monkeypatch.setenv("TLDEXTRACT_CACHE", str(tmp_path / "tld"))
+    monkeypatch.setattr(tld, "TLD_EXTRACTOR", tld.TLDExtract(cache_dir=str(tmp_path / "tld")))  # fresh, empty
+    cfg = {**load_config(), "accuracy": "standard"}
+    eng = LocalEngine(cfg)
+    ents = eng.analyze("Write to jane.roe@example.com or visit shop.example.co.uk today")
+    assert "EMAIL_ADDRESS" in {e["entity_type"] for e in ents}
+    assert attempts == []
+
+
+def test_scrub_reserves_tokens_already_in_input(tmp_path):
+    text = "Ask [person_1] and [PERSON_2] about Jane Roe"
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
+    store = MappingStore(tmp_path / "m")
+    r = scrub(text, eng, STD, store, "fresh1")
+    assert r["detections"][0]["token"] == "[PERSON_3]"
+    from presidio_pii.core import restore
+
+    assert restore(r["text"], store, "fresh1")["text"] == text
+
+
+def test_analysis_errors_do_not_echo_text():
+    secret = "Jane Roe 305-555-0142"
+
+    class Boom:
+        def analyze(self, **kw):
+            raise ValueError(f"cannot parse {kw['text']}")
+
+    eng = LocalEngine(STD)
+    eng._analyzer = Boom()
+    with pytest.raises(BlockedError) as exc:
+        eng.analyze(secret)
+    assert "Jane" not in json.dumps(exc.value.to_dict()) and "ValueError" in exc.value.message
+
+    http = HttpEngine(STD)
+
+    def bad_request(url, data, timeout=30):
+        raise ValueError(f"echo {data['text']}")
+
+    http._request = bad_request
+    with pytest.raises(BlockedError) as exc:
+        http.analyze(secret)
+    assert "Jane" not in json.dumps(exc.value.to_dict()) and "ValueError" in exc.value.message
+    http._request = lambda url, data, timeout=30: ([{"start": 0, "end": 4, "oops": data["text"]}], "standard")
+    with pytest.raises(BlockedError) as exc:
+        http.analyze(secret)
+    assert "Jane" not in json.dumps(exc.value.to_dict())
+
+
+@pytest.fixture
+def docker_like():
+    """A plain Presidio analyzer (no accuracy header, plain-text /health)."""
+    from http.server import BaseHTTPRequestHandler
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            body = b"Presidio Analyzer service is up"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            body = b"[]"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_backend_accuracy_must_match(serve, docker_like):
+    high_url = serve(HIGH, _local(HIGH))
+    assert isinstance(make_engine({**STD, "analyzer_url": high_url}, "auto"), LocalEngine)
+    with pytest.raises(BlockedError):
+        make_engine({**STD, "analyzer_url": high_url}, "http")
+    with pytest.raises(BlockedError):
+        HttpEngine({**STD, "analyzer_url": high_url}).analyze("Jane Roe")
+    # headerless servers count as standard and keep working for standard clients
+    eng = make_engine({**STD, "analyzer_url": docker_like}, "auto")
+    assert isinstance(eng, HttpEngine) and eng.analyze("Jane Roe") == []
+    assert isinstance(make_engine({**STD, "analyzer_url": docker_like}, "http"), HttpEngine)
+    assert isinstance(make_engine({**HIGH, "analyzer_url": docker_like}, "auto"), LocalEngine)
+    with pytest.raises(BlockedError):
+        make_engine({**HIGH, "analyzer_url": docker_like}, "http")
+
+
+def test_accuracy_null_rejected_and_null_label_stays_removed(isolated):
+    with pytest.raises(PiiError):
+        accuracy_mode({"accuracy": None})
+    user_config(isolated, {"accuracy": None})
+    with pytest.raises(PiiError):
+        load_config()
+    user_config(isolated, {"accuracy": "high", "gliner": {"labels": {"city": None}}})
+    cfg = load_config()
+    assert "city" not in cfg["gliner"]["labels"]
+    assert "city" not in GlinerDetector(cfg, model=FakeGliner()).labels
+    assert "city" not in gliner_config(cfg)["labels"]
+
+
+def test_clip_keeps_symbol_only_fragments():
+    text = "pin [PERSON_1] ####* ok"
+    eng = FakeEngine(lambda t: [at(t, "[PERSON_1] ####*", "ACCESS_CODE", 0.6, "gliner")])
+    assert _spans(text, detect(text, eng, HIGH)) == ["####*"]
+
+
+def test_cached_results_served_but_uncached_blocked_while_engine_down(tmp_path):
+    state = {"up": True}
+
+    def getter():
+        if not state["up"]:
+            raise BlockedError("engine down")
+        return FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)] if "Jane Roe" in t else [], "standard")
+
+    sc = Scrubber(STD, getter, vault=Vault(tmp_path / "v.json"))
+    (first,), _ = sc.scrub_texts(["Call Jane Roe"])
+    state["up"] = False
+    assert sc.scrub_texts(["Call Jane Roe"])[0] == [first]  # already scrubbed: safe to serve
+    with pytest.raises(BlockedError):
+        sc.scrub_texts(["Call Kofi Mensah"])
+
+
+def test_non_bmp_offsets(tmp_path):
+    values = ["Jane Roe", "kofi@example.com", "4111 1111 1111 1111"]
+    text = "🙂🚤 " + " 𝔘𝔫𝔦 ".join(f"{v} 👍🏽" for v in values) + " 🏁" + " 🙂 a" * 80 + " Ana Ruiz 𝄞"
+    det = _gliner(FakeGliner())
+    found = _spans(text, det.predict(text))
+    assert set(values + ["Ana Ruiz"]) <= set(found)
+    r = scrub(text, FakeEngine(lambda t: det.predict(t)), HIGH, MappingStore(tmp_path / "m"), "emoji")
+    from presidio_pii.core import restore
+
+    assert all(v not in r["text"] for v in values) and "🙂🚤" in r["text"] and "𝄞" in r["text"]
+    assert restore(r["text"], MappingStore(tmp_path / "m"), "emoji")["text"] == text
+
+
+@pytest.mark.gliner
+def test_real_gliner_non_bmp_offsets(real_detector):
+    _, det = real_detector
+    text = "🙂🚤 Contact Marcus Oyelaran 👍🏽 at marcus.oyelaran@example.com 𝄞 thanks"
+    found = _spans(text, det.predict(text))
+    assert any("marcus.oyelaran@example.com" in f for f in found), found
+    assert any("Marcus Oyelaran" in f for f in found), found
+
+
+def _start_instance(cfg, mode, tmp_path):
+    state = AppState(cfg, MappingStore(tmp_path / f"maps-{mode}"), engine=_local(cfg))
+    if mode == "serve":
+        state.scrubber = Scrubber(cfg, state.get_engine, vault=Vault(tmp_path / f"v-{mode}.json"))
+    state.ready.set()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(state, mode))
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def test_running_instance_with_other_accuracy_is_not_reused(tmp_path):
+    from presidio_pii.web import run_gateway, run_ui
+
+    store = MappingStore(tmp_path / "s")
+    ui = _start_instance(STD, "ui", tmp_path)
+    gw = _start_instance(STD, "serve", tmp_path)
+    try:
+        ui_port, gw_port = ui.server_address[1], gw.server_address[1]
+        with pytest.raises(BlockedError) as exc:
+            run_ui(HIGH, store, port=ui_port, open_browser=False, log=lambda *a: None)
+        assert "standard" in exc.value.message and "high" in exc.value.message and "Stop it" in exc.value.message
+        with pytest.raises(BlockedError) as exc:
+            run_gateway(HIGH, store, port=gw_port, proxy_port=0, log=lambda *a: None)
+        assert "standard" in exc.value.message
+        # same accuracy: reused as before, and nothing was stopped
+        assert run_ui(STD, store, port=ui_port, open_browser=False, log=lambda *a: None) == 0
+        assert run_gateway(STD, store, port=gw_port, proxy_port=0, log=lambda *a: None) == 0
+        assert _get(f"http://127.0.0.1:{gw_port}/v2/status")[0] == 200
+    finally:
+        for srv in (ui, gw):
+            srv.shutdown()
+            srv.server_close()
+
+
+def test_running_instance_without_accuracy_is_not_reused(tmp_path):
+    from http.server import BaseHTTPRequestHandler
+
+    from presidio_pii import APP_ID
+    from presidio_pii.web import run_gateway
+
+    class Old(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            body = json.dumps({"app": APP_ID, "version": "1.0"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Old)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(BlockedError) as exc:
+            run_gateway(STD, MappingStore(tmp_path / "s"), port=srv.server_address[1], proxy_port=0, log=lambda *a: None)
+        assert "unknown" in exc.value.message
+    finally:
+        srv.shutdown()
+        srv.server_close()

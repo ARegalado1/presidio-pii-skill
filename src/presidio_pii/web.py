@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import APP_ID, __version__
+from .config import accuracy_mode
 from .core import MappingStore, restore, scrub
 from .engine import ACCURACY_HEADER, LocalEngine, make_engine
 from .errors import BlockedError, PiiError
@@ -235,12 +236,36 @@ def _make_handler(state: AppState, mode: str):
     return Handler
 
 
-def _existing_instance(port: int) -> bool:
+def _instance_status(port: int, path: str, timeout: float = 1.5) -> dict | None:
+    """Status JSON of a presidio-pii instance on this port, or None if none is running there."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=1) as resp:
-            return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:  # 503 while warming still means "ours"
+        try:
+            data = json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            return None
     except Exception:
-        return False
+        return None
+    return data if isinstance(data, dict) and data.get("app") == APP_ID else None
+
+
+def _existing_instance(port: int) -> bool:
+    return _instance_status(port, "/api/status", timeout=1) is not None
+
+
+def _require_same_accuracy(cfg: dict, status: dict, what: str, port: int) -> None:
+    """Reusing a running instance is only safe if it detects with the accuracy asked for."""
+    wanted = accuracy_mode(cfg)
+    running = status.get("accuracy")
+    if running != wanted:
+        raise BlockedError(
+            f"A presidio-pii {what} is already running on port {port} with accuracy "
+            f"{running or 'unknown (older version)'}, but {wanted} was requested. Stop it first "
+            f"(Ctrl+C in its terminal, close its window, or end the process; if autostart is on, run "
+            f"`presidio-pii autostart disable` too), or use another port.",
+            extra={"accuracy": wanted, "running_accuracy": running, "port": port})
 
 
 def open_window(url: str) -> None:
@@ -268,7 +293,9 @@ def open_window(url: str) -> None:
 
 def run_ui(cfg: dict, store: MappingStore, *, port: int = 8765, open_browser: bool = True,
            idle_exit: float = 0, backend: str | None = None, log=print) -> int:
-    if _existing_instance(port):
+    running = _instance_status(port, "/api/status", timeout=1)
+    if running is not None:
+        _require_same_accuracy(cfg, running, "app", port)
         log(f"Already running at http://127.0.0.1:{port}/")
         if open_browser:
             open_window(f"http://127.0.0.1:{port}/")
@@ -343,16 +370,7 @@ def run_serve(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", analyz
 
 
 def gateway_running(port: int) -> bool:
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/v2/status", timeout=1.5) as resp:
-            return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
-    except urllib.error.HTTPError as exc:  # 503 while warming still means "ours"
-        try:
-            return json.loads(exc.read().decode("utf-8")).get("app") == APP_ID
-        except Exception:
-            return False
-    except Exception:
-        return False
+    return _instance_status(port, "/v2/status") is not None
 
 
 def run_gateway(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", port: int | None = None,
@@ -365,7 +383,9 @@ def run_gateway(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", port
     gw = cfg.get("gateway") or {}
     port = int(port if port is not None else gw.get("port", 5002))
     proxy_port = int(proxy_port if proxy_port is not None else gw.get("proxy_port", 8787))
-    if gateway_running(port):
+    running = _instance_status(port, "/v2/status")
+    if running is not None:
+        _require_same_accuracy(cfg, running, "gateway", port)
         log(f"presidio-pii gateway already running on {host}:{port}")
         return 0
 

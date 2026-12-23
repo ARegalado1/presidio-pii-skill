@@ -206,7 +206,7 @@ def _clip_existing_tokens(text: str, entities: list[dict]) -> list[dict]:
                 s += 1
             while e > s and text[e - 1].isspace():
                 e -= 1
-            if any(ch.isalnum() for ch in text[s:e]):
+            if e > s:  # any non-space character may be part of the value (e.g. "####*")
                 out.append({**ent, "start": s, "end": e})
     return out
 
@@ -238,18 +238,39 @@ def _protect_existing_tokens(text: str, entities: list[dict]) -> list[dict]:
     return [e for e in entities if not any(e["start"] < b and e["end"] > a for a, b in spans)]
 
 
-def _analyze(text: str, engine) -> list[dict]:
+CHUNK_OVERLAP = 2_000
+
+
+def _analyze(text: str, engine, high: bool = False) -> list[dict]:
+    """Analyze in CHUNK-sized pieces that overlap by CHUNK_OVERLAP, so a value on a cut is seen whole.
+    High accuracy keeps the union of every chunk's results (merged later); standard mode keeps a result
+    only from the chunk that owns its start (the cut is mid-overlap), so nothing is reported twice."""
     if len(text) <= CHUNK:
         return engine.analyze(text)
-    out, start = [], 0
-    while start < len(text):
+    chunks, start = [], 0
+    while True:
         end = min(len(text), start + CHUNK)
         if end < len(text):
             cut = text.rfind("\n", start + CHUNK // 2, end)
             end = cut + 1 if cut > 0 else end
-        for ent in engine.analyze(text[start:end]):
-            out.append({**ent, "start": ent["start"] + start, "end": ent["end"] + start})
-        start = end
+        chunks.append((start, end))
+        if end >= len(text):
+            break
+        nxt = end - CHUNK_OVERLAP
+        m = re.search(r"\s", text[nxt:nxt + CHUNK_OVERLAP // 2])  # start on a word boundary
+        start = nxt + m.end() if m else nxt
+    out, seen = [], set()
+    for i, (a, b) in enumerate(chunks):
+        own_from = 0 if i == 0 else (a + chunks[i - 1][1]) // 2
+        own_to = len(text) if i == len(chunks) - 1 else (chunks[i + 1][0] + b) // 2
+        for ent in engine.analyze(text[a:b]):
+            ent = {**ent, "start": ent["start"] + a, "end": ent["end"] + a}
+            if not high and not own_from <= ent["start"] < own_to:
+                continue
+            key = (ent["entity_type"], ent["start"], ent["end"], ent.get("detector"))
+            if key not in seen:
+                seen.add(key)
+                out.append(ent)
     return out
 
 
@@ -261,28 +282,33 @@ _BREAK_RE = re.compile(r"\\[nrt]|\\u000[aAdD9]|[\r\n\t{}<>|`]")  # never inside 
 _EDGE = " \t.,;:!?'\"\\()-*_#=+~"  # stripped from span edges only (keeps Lena "Jo" Park whole)
 
 
-def _trim_ner_spans(text: str, entities: list[dict]) -> list[dict]:
+def _trim_ner_spans(text: str, entities: list[dict], high: bool = False) -> list[dict]:
+    """Standard: keep the best piece between breaks (min 2 chars). High accuracy: keep every non-empty
+    piece, so no detected character is given back (a name may be one CJK character)."""
     out = []
     for ent in entities:
         if ent.get("entity_type") not in NER_TYPES:
             out.append(ent)
             continue
-        a, b = ent["start"], ent["end"]
-        frag = text[a:b]
-        if _BREAK_RE.search(frag):
-            pieces, pos = [], 0
-            for m in _BREAK_RE.finditer(frag):
-                pieces.append((pos, m.start()))
-                pos = m.end()
-            pieces.append((pos, len(frag)))
-            best = max(pieces, key=lambda p: sum(ch.isalpha() for ch in frag[p[0]:p[1]]))
-            a, b = ent["start"] + best[0], ent["start"] + best[1]
-        while a < b and text[a] in _EDGE:
-            a += 1
-        while b > a and text[b - 1] in _EDGE:
-            b -= 1
-        if b - a >= 2 and any(ch.isalpha() for ch in text[a:b]):
-            out.append({**ent, "start": a, "end": b})
+        frag = text[ent["start"]:ent["end"]]
+        pieces, pos = [], 0
+        for m in _BREAK_RE.finditer(frag):
+            pieces.append((pos, m.start()))
+            pos = m.end()
+        pieces.append((pos, len(frag)))
+        if not high:
+            pieces = [max(pieces, key=lambda p: sum(ch.isalpha() for ch in frag[p[0]:p[1]]))]
+        for p0, p1 in pieces:
+            a, b = ent["start"] + p0, ent["start"] + p1
+            while a < b and text[a] in _EDGE:
+                a += 1
+            while b > a and text[b - 1] in _EDGE:
+                b -= 1
+            if high:
+                if b > a:
+                    out.append({**ent, "start": a, "end": b})
+            elif b - a >= 2 and any(ch.isalpha() for ch in text[a:b]):
+                out.append({**ent, "start": a, "end": b})
     return out
 
 
@@ -293,7 +319,7 @@ def detect(text: str, engine, cfg: dict) -> list[dict]:
     if high and getattr(engine, "accuracy", "standard") != "high":
         raise BlockedError("High accuracy was requested but the detection engine does not provide it",
                            extra={"accuracy": "high"})
-    ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine)), cfg)
+    ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine, high), high), cfg)
     if high:
         return merge_union(_clip_existing_tokens(text, ents))
     return resolve_overlaps(_protect_existing_tokens(text, ents))
@@ -315,6 +341,10 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
         etype, _, num = tok.strip("[]").rpartition("_")
         if num.isdigit():
             counters[etype] = max(counters.get(etype, 0), int(num))
+    # Token-shaped text already in the input (not from this session) must never collide with a new
+    # token, or restore would turn it into someone else's value. Compared case-insensitively.
+    known = {t.strip("[]").upper() for t in reverse_map}
+    reserved = {m.group(1).upper() for m in TOKEN_ANY_RE.finditer(text)} - known
 
     changed = False
     for ent in entities:
@@ -325,6 +355,8 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
             continue
         etype = ent["entity_type"]
         counters[etype] = counters.get(etype, 0) + 1
+        while f"{etype}_{counters[etype]}".upper() in reserved:
+            counters[etype] += 1
         token = f"[{etype}_{counters[etype]}]"
         forward[original], reverse_map[token] = token, original
         ent["token"] = token
