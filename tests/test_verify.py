@@ -275,6 +275,85 @@ def test_template_anchors_are_unambiguous(keys):
         assert not words & value_words, (name, words & value_words)
 
 
+def _value_fragments():
+    vals = ["".join(c for c in v.lower() if c.isalnum()) for v in VALUES.values()]
+    return vals, {v[i:j] for v in vals for i in range(len(v)) for j in range(i + 2, len(v) + 1)}
+
+
+def _assemblable(word, frags):
+    return word == "" or any(word[:k] in frags and _assemblable(word[k:], frags) for k in range(2, len(word) + 1))
+
+
+@pytest.mark.parametrize("keys", [STANDARD_KEYS, STANDARD_KEYS | {"address"}], ids=["standard", "high"])
+def test_template_words_cannot_come_from_planted_values(keys):
+    vals, frags = _value_fragments()
+    for name, template in verify.templates(sorted(keys)).items():
+        words = {w.lower() for w in re.findall(r"[^\W_]+", verify.SLOT_RE.sub(" ", template))}
+        assert not [w for w in words if any(w in v for v in vals)], name  # e.g. "on" is inside Gonzalez
+        assert not [w for w in words if _assemblable(w, frags)], name
+        for m in verify.SLOT_RE.finditer(template):  # a slot never touches a template letter or digit
+            before, after = template[m.start() - 1:m.start()], template[m.end():m.end() + 1]
+            assert not before.isalnum() and not after.isalnum(), (name, m.group())
+
+
+def _system_mask(spans):
+    """The rendered system text with the given (start, end) spans replaced by placeholder tokens."""
+    text = verify.templates(sorted(STANDARD_KEYS))["system text"]
+    text = verify.SLOT_RE.sub(lambda m: VALUES[m.group(1)], text)
+    for n, (s, e) in enumerate(sorted(spans, reverse=True)):
+        text = text[:s] + f"[X_0a1b2c{n:02d}]" + text[e:]
+    return text
+
+
+def _rendered_system():
+    return verify.SLOT_RE.sub(lambda m: VALUES[m.group(1)], _tmpl())
+
+
+def test_widened_slot_with_value_fragment_is_never_clean():
+    """Reviewer case: "on" of Gonzalez left visible, the text around it (template words included) masked."""
+    r = _rendered_system()
+    g = r.index("Gonzalez")
+    got = verify.check_field(_system_mask([(r.index("Maria"), g + 1), (g + 3, r.rindex(")"))]), _tmpl(), VALUES)
+    assert got["name"] != "clean" and got["email"] != "clean", got
+
+
+def test_widened_slot_accepts_template_words_only_in_order():
+    r = _rendered_system()
+    start, end = r.index(VALUES["phone"]), r.rindex(")")
+    spans = [(start, end)] + [(r.index(VALUES[k]), r.index(VALUES[k]) + len(VALUES[k])) for k in ("name", "email")]
+    masked = _system_mask(spans)
+    ok = verify.check_field(masked, _tmpl(), VALUES)
+    assert ok == ALL_CLEAN  # phone, the words between, and the card all masked as one span
+    between = r[r.index(VALUES["phone"]) + len(VALUES["phone"]):r.index(VALUES["card"])]
+    words = re.findall(r"[^\W_]+", between)
+    assert len(words) >= 2
+    tok = re.findall(r"\[X_[0-9a-f]{8}\]", masked)[-1]  # the token of the phone-to-card span
+    shuffled = masked.replace(tok, tok + " " + " ".join(reversed(words)))
+    got = verify.check_field(shuffled, _tmpl(), VALUES)
+    assert got != ALL_CLEAN, got
+
+
+def test_masked_template_word_fragment_is_not_blamed_on_a_value():
+    r = _rendered_system()
+    name = r.index(VALUES["name"])
+    # the detector covered the final "s" of "is" and the whole name: "i" is in "Maria", so unverifiable
+    got = verify.check_field(_system_mask([(name - 2, name + len(VALUES["name"])),
+                                           *[(r.index(VALUES[k]), r.index(VALUES[k]) + len(VALUES[k]))
+                                             for k in ("email", "phone", "card")]]), _tmpl(), VALUES)
+    assert got == {**ALL_CLEAN, "name": "unverified"}
+    # a fragment no planted value contains ("own" of "owner") is harmless
+    own = r.index("owner") + 3
+    got = verify.check_field(_system_mask([(own, name + len(VALUES["name"])),
+                                           *[(r.index(VALUES[k]), r.index(VALUES[k]) + len(VALUES[k]))
+                                             for k in ("email", "phone", "card")]]), _tmpl(), VALUES)
+    assert got == ALL_CLEAN
+    # but a real leak next to a masked template word is still a leak
+    got = verify.check_field(_system_mask([(name - 2, name + 7),
+                                           *[(r.index(VALUES[k]), r.index(VALUES[k]) + len(VALUES[k]))
+                                             for k in ("email", "phone", "card")]]), _tmpl(), VALUES)
+    assert got["name"] == "leak"  # "onzalez" survived
+
+
 def _tmpl(field="system text"):
     return verify.templates(sorted(STANDARD_KEYS))[field]
 
@@ -302,8 +381,10 @@ def test_check_field_slots(slots, expect):
 
 def test_check_field_widens_when_neighbours_are_masked():
     t = _tmpl()
-    # "phone" and "card on file" were masked together with the values: anchors gone, template words ignored
-    r = t.replace(", phone @@phone@@, card on file @@card@@", ", [P_0a1b2c3d], card on [C_0a1b2c3d]")
+    # "phone" and "stored card" were masked together with the values: anchors gone, template words ignored
+    old = ", phone @@phone@@, stored card @@card@@"
+    assert old in t
+    r = t.replace(old, ", [P_0a1b2c3d], stored [C_0a1b2c3d]")
     r = verify.SLOT_RE.sub("[X_0a1b2c3d]", r)
     assert verify.check_field(r, t, VALUES) == ALL_CLEAN
     # the same, but a digit run of the phone survived inside the merged slot: blamed on the phone alone
@@ -547,6 +628,21 @@ def test_changed_settings_by_name_only():
         "language": False,
     }
     assert "Maria Secret" not in json.dumps(verify.changed_settings(cfg))
+
+
+def test_removed_gliner_label_through_load_config(tmp_path, monkeypatch):
+    from presidio_pii.config import load_config
+
+    user = tmp_path / "user.json"
+    user.write_text(json.dumps({"accuracy": "high", "gliner": {"labels": {"access code": None}}}), encoding="utf-8")
+    monkeypatch.setenv("PRESIDIO_PII_CONFIG", str(user))
+    monkeypatch.setenv("PRESIDIO_PII_HOME", str(tmp_path / "home"))
+    for var in ("PRESIDIO_PII_ACCURACY", "PRESIDIO_PII_PRESET"):
+        monkeypatch.delenv(var, raising=False)
+    cfg = load_config()
+    assert "access code" not in cfg["gliner"]["labels"]  # the merge really removed it
+    got = {c["key"]: c["weakens"] for c in verify.changed_settings(cfg)}
+    assert got == {"accuracy": False, "gliner.labels.access code": True}
 
 
 def test_changed_settings_listed_in_report(isolated):
