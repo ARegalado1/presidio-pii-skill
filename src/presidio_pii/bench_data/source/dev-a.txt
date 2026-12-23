@@ -1,0 +1,561 @@
+@@@ id=dev-001 kind=sms trade=hvac lang=en
+hey this is {{PERSON|Graciela Benavides}} on {{STREET_ADDRESS|1820 Hollyhock Dr}} the upstairs unit is clicking again and wont go below 78. can u send {{PERSON|Ike}} back out he fixed it in june. my cell is {{PHONE_NUMBER|512-555-0134}}
+
+@@@ id=dev-002 kind=invoice trade=plumbing lang=en
+{{ORGANIZATION|COPPERLINE PLUMBING & DRAIN}}
+{{ORGANIZATION|Copperline Plumbing & Drain LLC}}
+TX Master Plumber M-40218 | EIN 74-2918830
+Office: {{PHONE_NUMBER|(737) 555-0119}}  billing: {{EMAIL_ADDRESS|ar.copperline@example.com}}
+
+INVOICE INV-20931                     Date: 11/14/2026
+Terms: Net 15                         Tech: {{PERSON|Brendan Gallagher}}
+
+Bill to:
+{{PERSON|Chiamaka Ibe}}
+{{STREET_ADDRESS|9014 Agarita Trl}}
+{{LOCATION|Pflugerville}}, TX 78660
+
+Qty  Description                                   Unit      Amount
+1    Diagnostic / trip charge                      89.00     89.00
+1    Rheem XG50T06EC36U1 50 gal gas WH             1,145.00  1,145.00
+1    Expansion tank 2 gal, SKU 555-0187             62.50     62.50
+2    3/4" flex connector                           14.75     29.50
+1    Haul-away & disposal                          45.00     45.00
+4.5  Labor (hrs)                                   125.00    562.50
+
+Subtotal                                                     1,933.50
+Sales tax (parts only, 8.25%)                                  107.56
+TOTAL DUE                                                    2,041.06
+
+Thank you! Pay online or call the office. Warranty registered under S/N 1126A44903.
+
+@@@ id=dev-003 kind=sms trade=pool lang=en
+Pump on the Pentair IntelliFlo is throwing a priming error again. Basket looked clear Tuesday. Homeowner says leave the side gate unlatched, back by 4
+
+@@@ id=dev-004 kind=crm_note trade=hvac lang=en
+11/02 cust {{PERSON|Kwabena Asante}} called re: heat pump defrost cycle, wife {{PERSON|Efua}} home after 2. {{STREET_ADDRESS|307 Bramblewood Ct}}, {{LOCATION|Round Rock}}. Trane XR15, installed 2019 by prior co. Garage code {{ACCESS_CODE|4471}} if no one answers. Pref text {{PHONE_NUMBER|512.555.0162}}. Quoted $129 diag, waived if repair approved.
+
+@@@ id=dev-005 kind=email trade=catering lang=en
+Subject: Re: Holiday lunch for 45 – final headcount
+
+Hi {{PERSON|Layla}},
+
+Thanks for confirming the final count of 45 for Friday the 18th. We'll arrive at {{STREET_ADDRESS|2200 Cedar Elm Ln Suite 140}} around 10:45 to set up in the break room. Your office manager, Mr. {{PERSON|Haddad}}, mentioned the loading dock closes at noon, so we'll use the front entrance.
+
+Menu recap:
+- Chicken shawarma bowls (30)
+- Falafel bowls, vegan (15)
+- Fattoush, hummus trio, pita
+- Baklava tray + cardamom coffee service
+
+The deposit of $412.50 was received via Square on 12/02, card ending 1881. Balance of $962.50 is due day-of.
+
+Warmly,
+{{PERSON|Dalia Khoury}}
+{{ORGANIZATION|Cardamom & Cedar Catering}}
+{{PHONE_NUMBER|210-555-0148}} | {{EMAIL_ADDRESS|dalia.events@example.com}}
+
+@@@ id=dev-006 kind=work_order trade=hvac lang=en
+WORK ORDER WO-118402
+Priority: P2 (no heat, occupied)
+Equipment: Carrier 24ACC636A003 condenser / Carrier 59SC5A080S17 furnace
+Serial: 4519E21834
+Reported issue: Furnace short-cycles every 3-4 min, flame sensor suspected.
+Steps:
+  1. Verify gas pressure (spec 3.5" WC)
+  2. Clean/replace flame sensor, part # LH33WZ511
+  3. Check pressure switch, inducer, condensate trap
+Parts staged on truck 7. Tenant to be present between 8-12. Bill to: property manager on file, PO 555-0172.
+
+@@@ id=dev-007 kind=chat trade=photography lang=en
+can you rewrite this so it sounds more professional? its going to a bride:
+
+hi {{PERSON|Joy}}!! so sorry for the delay on the gallery, our editor {{PERSON|Arnel}} was out sick. youll get the full set of 640 photos from the {{PERSON|Dela Cruz}}–{{PERSON|Bautista}} wedding by thursday. the sneak peek is already up. if your mom {{PERSON|Carmelita}} wants prints just have her email me at {{EMAIL_ADDRESS|hello.indigolens@example.com}}. thanks for your patience!! – {{PERSON|Feng}}, {{ORGANIZATION|Indigo Lens Studio}}
+
+@@@ id=dev-008 kind=sms trade=locksmith lang=es-en
+hola buenas, soy {{PERSON|Hector Ibarra}}, me quede afuera de la casa, las llaves adentro del carro tambien 😩 estoy en {{STREET_ADDRESS|5512 Dove Hollow Rd}} en {{LOCATION|Buda}}. cuanto cobran por lockout? can someone come ahorita. {{PHONE_NUMBER|7375550127}}
+
+@@@ id=dev-009 kind=json trade=pool lang=en
+{
+  "booking_id": "bk_8820193",
+  "service": "Weekly chem + brush",
+  "status": "confirmed",
+  "customer": {
+    "name": "{{PERSON|Lakshmi Iyer}}",
+    "email": "{{EMAIL_ADDRESS|lakshmi.iyer88@example.com}}",
+    "phone": "{{PHONE_NUMBER|+1 512 555 0164}}"
+  },
+  "service_address": {
+    "line1": "{{STREET_ADDRESS|4120 Flintrock Trace}}",
+    "city": "{{LOCATION|Leander}}",
+    "state": "TX",
+    "zip": "78641"
+  },
+  "access_notes": "Side gate keypad {{ACCESS_CODE|0913}}, dog is friendly",
+  "provider": "{{ORGANIZATION|Fernwood Pool Care LLC}}",
+  "price_cents": 16500,
+  "recurring": "weekly",
+  "first_visit": "2026-12-29T09:00:00-06:00"
+}
+
+@@@ id=dev-010 kind=estimate trade=landscaping lang=en
+ESTIMATE #E-3307
+Valid 30 days from issue.
+
+Prepared for: Homeowner (front + side yard)
+
+Scope
+- Remove existing St. Augustine sod, approx. 1,150 sq ft
+- Install decomposed granite paths with steel edging (120 lf)
+- Plant 14 Texas sage, 9 Gulf muhly, 6 agave (5 gal)
+- Hunter Pro-C controller swap, 6 zones, model PCC-600
+- 3" hardwood mulch, 9 cu yd
+
+Materials ............ $3,842.00
+Labor ................ $4,150.00
+Dump fees ............ $   275.00
+Total ................ $8,267.00
+
+50% deposit to schedule. Card payments accepted (3% fee). Estimated start: second week of January, weather permitting.
+
+@@@ id=dev-011 kind=call_note trade=auto lang=en
+spoke w {{PERSON|DeShawn Avery}} 10:20am, 2014 Silverado brakes grinding front L, also wants oil change. told him prob pads+rotors ~$480. he works at {{ORGANIZATION|Ironwood Construction}} so drop off before 7 tomorrow, keys in the night box. callback # {{PHONE_NUMBER|(210) 555-0103}}. his brother {{PERSON|Andre}} will pick up. VIN ends 4419. RO 22817
+
+@@@ id=dev-012 kind=voicemail trade=plumbing lang=en
+Hi, uh, this message is for the plumbing company, my name is {{PERSON|Agnieszka Baran}}, {{PERSON|B-A-R-A-N}}, I'm calling because the kitchen sink is backing up into the dishwasher and it's kind of an emergency, we have family coming Saturday. Address is {{STREET_ADDRESS|618 Elderberry St}}, that's in {{LOCATION|Hyde Park}}. You can reach me at {{PHONE_NUMBER|five one two, five five five, zero one five one}}... so {{PHONE_NUMBER|512 555 0151}}. Thanks, bye.
+
+@@@ id=dev-013 kind=invoice trade=marine lang=en
+{{ORGANIZATION|Lakeshore Marine Services}}
+Slip-side repair • Mobile service
+Invoice LMS-7741      Date 10/28/2026
+
+Customer: {{PERSON|Conor Fitzgerald}}
+Vessel: M/Y "{{VESSEL_NAME|Kingfisher}}" 42' Sea Ray Sundancer
+Location: {{LOCATION|Hidden Cove Marina}}, slip C-14
+
+Work performed
+  Port engine raw water impeller (Mercruiser 47-59362T1)   1   $  68.40
+  Seacock service, 4 ea                                    4   $ 140.00
+  Dometic AC strainer clean / recharge                     1   $ 310.00
+  Labor, 5.5 hr @ $145                                         $ 797.50
+  Mobile service fee                                           $  95.00
+                                                      Total    $1,410.90
+
+Card on file charged 10/29. Questions: {{EMAIL_ADDRESS|service@example.com}}
+
+@@@ id=dev-014 kind=sms trade=tutoring lang=en
+Hi Ms. {{PERSON|Chen}}! {{PERSON|Grace}} did great today on the factoring worksheet, only missed 2. Next session Tues 4:30, same place? I'll bring the SAT practice set too. -{{PERSON|Imani}}
+
+@@@ id=dev-015 kind=crm_note trade=pool lang=en
+Acct flag: salt cell (Hayward T-CELL-15) reading low, 2200 ppm. Recommended adding 3 bags. Customer approved via text. Next visit Monday. Filter cartridge due in March, part CX1200RE. No balance due.
+
+@@@ id=dev-016 kind=email trade=property_mgmt lang=en
+From: {{EMAIL_ADDRESS|leasing@example.com}}
+To: {{EMAIL_ADDRESS|j.kowalczyk.hvac@example.com}}
+Subject: Access for unit turns – week of 1/4
+
+{{PERSON|Jarek}},
+
+Two turns need HVAC checks before move-in:
+
+1) {{STREET_ADDRESS|1408 Juniper Bend Unit 2}}, {{LOCATION|San Marcos}} — lockbox on the meter, code {{ACCESS_CODE|7718}}
+2) {{STREET_ADDRESS|1410 Juniper Bend Unit 4}} — same lockbox, key tag #4. Alarm panel: disarm with {{ACCESS_CODE|2580*}}
+
+Please filter-swap both (20x25x1) and send photos of the data plates. Invoice to {{ORGANIZATION|Heritage Oak Property Group}} like usual, reference PO 31-556.
+
+Thanks,
+{{PERSON|Bridget Dunne}}
+Leasing & Maintenance Coordinator
+{{ORGANIZATION|Heritage Oak Property Group}}
+{{PHONE_NUMBER|512-555-0109}} x204
+
+@@@ id=dev-017 kind=json trade=catering lang=en
+{"event":"charge.succeeded","id":"ch_3QK1x92bLz","amount":184000,"currency":"usd","description":"Deposit - rehearsal dinner (60 pax)","metadata":{"client_name":"{{PERSON|Isabella Cortez}}","client_email":"{{EMAIL_ADDRESS|isa.cortez.weds@example.com}}","venue":"{{ORGANIZATION|Bell Springs Event Barn}}","planner":"{{PERSON|Gustavo Contreras}}"},"payment_method_details":{"card":{"number":"{{CREDIT_CARD|4242 4242 4242 4242}}","exp_month":4,"exp_year":2029,"brand":"visa"}},"merchant":"{{ORGANIZATION|Calloway Catering Co}}."}
+
+@@@ id=dev-018 kind=chat trade=bookkeeping lang=en
+Summarize this for my notes and tell me if I need to file a 1099 for him:
+
+New sub for the Q4 remodel jobs. {{PERSON|Femi Adebayo}}, sole prop, no LLC. W-9 came back today, SSN on it is {{US_SSN|078-05-1120}}. Address on W-9: {{STREET_ADDRESS|PO Box 2207}}, {{LOCATION|Kyle}} TX 78640. Paid him $4,800 in Oct and $2,350 in Nov through QuickBooks bill pay. He also did a day for {{ORGANIZATION|Kestrel Roofing}} but that's their problem not mine. Our EIN is 82-1047756.
+
+@@@ id=dev-019 kind=work_order trade=plumbing lang=es-en
+ORDEN DE TRABAJO / WORK ORDER #6120
+Cliente: {{PERSON|Esperanza Gallegos}}
+Dirección: {{STREET_ADDRESS|731 Granite Shoals Dr}}, {{LOCATION|New Braunfels}}
+Tel: {{PHONE_NUMBER|210.555.0186}}
+Problema: fuga debajo del lavabo del baño principal, water damage en el cabinet. Dice que la llave de paso no cierra bien.
+Técnico: {{PERSON|Javier Delgado}}
+Notas: traer Moen cartridge 1222, shutoff valves 1/2" x2. La señora prefiere que le hablen en español. Perro en el patio, no abrir el gate.
+
+@@@ id=dev-020 kind=sms trade=auto lang=en
+your vehicle is ready for pickup. total $612.48 (front struts + alignment). we close at 6 today, 2 on saturday. reply STOP to opt out
+
+@@@ id=dev-021 kind=estimate trade=roofing lang=en
+{{ORGANIZATION|Kestrel Roofing}}
+Estimate #K-2219 | Prepared 12/08/2026 by {{PERSON|Aoife Kearney}}
+
+Property: {{PERSON|Byung-chul Han}} residence
+{{STREET_ADDRESS|2603 Lantana Ridge}}
+{{LOCATION|Georgetown}}, TX 78628
+
+Roof: 31 squares, 6/12 pitch, single layer 3-tab, hail impact noted on N and W slopes.
+
+1. Tear-off and disposal (31 sq)                       $2,945.00
+2. Synthetic underlayment, ice & water at valleys      $1,612.00
+3. GAF Timberline HDZ, Charcoal (34 sq w/ waste)       $5,780.00
+4. Ridge vent, 48 lf                                   $  528.00
+5. Replace pipe boots (3) and step flashing            $  410.00
+6. Permit                                              $  185.00
+                                              Total   $11,460.00
+
+Insurance claim # HO-55-0193-7 (adjuster meeting pending). Homeowner's deductible applies.
+
+@@@ id=dev-022 kind=call_note trade=hvac lang=es-en
+llamó {{PERSON|Beatriz Calderón}}, dice que el AC no enfría and the thermostat says 84 adentro. Es un Goodman de como 12 años. Vive en {{LOCATION|Alamo Heights}}, {{STREET_ADDRESS|119 Comal Crest}}. Le dije $95 el diagnóstico, she said ok. Su hijo {{PERSON|Lalo}} va a estar en la casa mañana, call him first at {{PHONE_NUMBER|210-555-0177}}. Necesita factura para {{ORGANIZATION|Alamo Ridge HOA}}?? confirm.
+
+@@@ id=dev-023 kind=invoice trade=auto lang=en
+REPAIR ORDER RO-22904
+Bill to: ___________________
+Vehicle: 2017 Honda CR-V EX, mileage in 88,412 / out 88,419
+VIN: 2HKRW2H82HH6XXXXX (partial)
+
+Labor
+  Replace serpentine belt, OEM 56992-5PA-A01            0.8 hr    $112.00
+  Replace belt tensioner                                0.6 hr    $ 84.00
+  Coolant flush (Honda Type 2)                          1.0 hr    $140.00
+Parts
+  Belt                                                             $ 48.95
+  Tensioner assy 31170-5PA-A01                                     $164.20
+  Coolant, 2 gal                                                   $ 39.90
+Shop supplies                                                      $ 18.00
+Subtotal                                                           $607.05
+Tax                                                                $ 20.95
+Total                                                              $628.00
+Paid: Visa ending 4242, auth 555013. Warranty 12 mo / 12,000 mi.
+
+@@@ id=dev-024 kind=sms trade=marine lang=en
+yo its {{PERSON|Kofi}}. "{{VESSEL_NAME|Dock Holiday}}" is back in the water at {{LOCATION|Lakeway Harbor Marina}} slip 22 but the starboard bilge pump kicks on every 10 min. can you swing by before the weekend? gate code is {{ACCESS_CODE|1966#}}
+
+@@@ id=dev-025 kind=json trade=hvac lang=en
+{
+  "ticket": "SR-40021",
+  "created": "2026-12-21T14:02:11Z",
+  "category": "Maintenance agreement",
+  "equipment": [
+    {"type": "condenser", "brand": "Lennox", "model": "XC21-036-230", "serial": "5815K03921"},
+    {"type": "air handler", "brand": "Lennox", "model": "CBX40UHV-036", "serial": "1918F11002"}
+  ],
+  "findings": "Capacitor 45/5 uF at 38 uF, replaced. Coil clean. Drain line flushed.",
+  "parts_used": [{"sku": "CAP-45-5-440", "qty": 1, "price": 38.5}],
+  "customer_ref": "the tenant",
+  "billable": true,
+  "total": 167.5
+}
+
+@@@ id=dev-026 kind=email trade=tutoring lang=en
+Subject: Spring schedule for {{PERSON|Arjun}}
+
+Dear Mrs. {{PERSON|Krishnan}},
+
+Thank you for re-enrolling {{PERSON|Arjun}} for the spring term. Starting January 12 he'll be with {{PERSON|Hye-jin Choi}} on Mondays and Wednesdays, 5:00–6:00, for AP Chemistry. Sessions will be held at our {{LOCATION|Mueller}} location unless you prefer online.
+
+Invoices go out on the 1st through our billing portal. If you'd like to switch the account email from {{EMAIL_ADDRESS|deepa.krishnan@example.com}} to your husband's, just reply here.
+
+Best regards,
+{{PERSON|Elijah Banks}}
+Director, {{ORGANIZATION|Juniper Tutoring Collective}}
+{{PHONE_NUMBER|(512) 555-0193}}
+
+@@@ id=dev-027 kind=voicemail trade=locksmith lang=en
+Yeah hi, I'm calling about a rekey, we just closed on a house and want all the exterior doors on one key. It's three doors plus the garage entry. They're Kwikset I think, maybe one Schlage. Not urgent, sometime next week, any morning is fine. Call back on this number, thanks.
+
+@@@ id=dev-028 kind=crm_note trade=landscaping lang=en
+{{PERSON|Hoang Lien}} — {{STREET_ADDRESS|8807 Foxglove Pass}}, {{LOCATION|Falcon Pointe}}. HOA ({{ORGANIZATION|Falcon Pointe Community Association}}) sent violation letter re: dead shrubs, deadline 1/15. Wants replacement w/ dwarf yaupon x8 + bed refresh. Son {{PERSON|Duc}} handles payment: {{EMAIL_ADDRESS|duc.hoang.tx@example.com}}. Bid sent 12/19, $1,240.
+
+@@@ id=dev-029 kind=chat trade=catering lang=en
+Make this menu description sound fancier but keep it under 80 words:
+
+Smoked brisket, sliced. Mac and cheese with three cheeses. Green beans with bacon. Jalapeño cornbread. Banana pudding for dessert. Serves 50. Sweet tea and lemonade included. Disposable plates and napkins included, real linens are $2.50 per guest extra. Delivery within 20 miles is free.
+
+@@@ id=dev-030 kind=work_order trade=locksmith lang=en
+WO #L-5583  |  Commercial
+Customer: {{ORGANIZATION|Ellis Ridge Dental Group}}
+Site: {{STREET_ADDRESS|4400 Bluff Spring Rd Ste 210}}, {{LOCATION|Austin}} TX
+Contact: Dr. {{PERSON|Ifeoma Chukwu}} / office mgr {{PERSON|Keisha Booker}} {{PHONE_NUMBER|737-555-0140}}
+Job: Install LCN 4041 closer on rear exit, rekey 6 interior cylinders to new master (Best SFIC, core 7-pin).
+After-hours entry: rear door keypad {{ACCESS_CODE|3141}}, alarm {{ACCESS_CODE|0622}} then OFF.
+Tech: {{PERSON|Laszlo}}
+
+@@@ id=dev-031 kind=sms trade=cleaning lang=es-en
+Hola {{PERSON|Lucía}}! mañana el cleaning es en la casa de la señora {{PERSON|Fajardo}}, {{STREET_ADDRESS|2215 Hackberry Ln}} en {{LOCATION|Dripping Springs}}. la llave esta en el lockbox, codigo {{ACCESS_CODE|5309}}. ella dice no usar bleach en el piso de madera ok? llegamos a las 9 😊
+
+@@@ id=dev-032 kind=invoice trade=photography lang=en
+{{ORGANIZATION|Indigo Lens Studio}}
+{{STREET_ADDRESS|1702 Ironbark Cir}}, {{LOCATION|Austin}}, TX 78745
+{{EMAIL_ADDRESS|billing.indigo@example.com}}
+
+INVOICE 2026-118
+Issued: December 3, 2026      Due: December 17, 2026
+
+Client: {{ORGANIZATION|Amber Hill Bakery}}
+Attn: {{PERSON|Fatima Bello}}
+
+Product photography – holiday catalog
+  Half-day studio session (4 hrs)            $   900.00
+  Styled flat lays, 24 SKUs @ $35            $   840.00
+  Retouching, 24 images @ $12                $   288.00
+  Usage license, web + print (12 months)     $   450.00
+                                   Total     $ 2,478.00
+
+Payment by ACH or card. Thank you for working with us!
+
+@@@ id=dev-033 kind=estimate trade=hvac lang=en
+Option A – Good
+  14.3 SEER2 split system, 3 ton, Goodman GLXS4BA3610 / AMVC960603BXA
+  Installed price: $8,950
+Option B – Better
+  16 SEER2 two-stage, Trane XR16 / S9V2 furnace
+  Installed price: $12,400
+Option C – Best
+  Variable speed, Daikin FIT DZ17VSA361 w/ communicating tstat
+  Installed price: $15,780
+All options include: new line set, pad, disconnect, permit, haul away, 10-yr parts warranty when registered within 60 days. Financing 0% for 18 months with approved credit. Prices good through January 31.
+
+@@@ id=dev-034 kind=json trade=marine lang=en
+{"job":{"id":"MJ-2093","type":"canvas","title":"Bimini + mooring cover replacement","vessel":{"name":"{{VESSEL_NAME|Cerveza Time}}","make":"Malibu Wakesetter 23 LSV","year":2018},"owner":{"name":"{{PERSON|Gabriel Arredondo}}","phone":"{{PHONE_NUMBER|512-555-0115}}"},"location":{"marina":"{{LOCATION|Cypress Point Marina}}","slip":"B-7"},"fabric":"Sunbrella Marine Grade, Captain Navy","quote_total":2380.0,"deposit_paid":true}}
+
+@@@ id=dev-035 kind=email trade=handyman lang=en
+hey {{PERSON|Andre}},
+
+Got your list. I can do the drywall patch in the hall, the two sticking doors, and mount the TV this Saturday morning. The ceiling fan in the back bedroom I'd want an electrician for since the box isn't rated – I usually send people to {{ORGANIZATION|Delmar Electric LLC}}, ask for {{PERSON|Joaquín}}.
+
+Figure about 5 hrs, $75/hr plus materials. I'll grab the anchors and mud at Home Depot on the way. Still {{STREET_ADDRESS|902 Amberwood Dr}} right?
+
+{{PERSON|Cal}}
+{{ORGANIZATION|Cal's Fix-It}}
+{{PHONE_NUMBER|737.555.0158}}
+
+@@@ id=dev-036 kind=call_note trade=pest lang=en
+Caller reports wasps under the eaves on the west side, roughly 3 nests, second story. Wants treatment before kids' party Sunday. Explained $165 for up to 5 nests, ladder work included. Booked for Thursday 1–3 window. Has a pool, cover will be on. Paying by card at the door.
+
+@@@ id=dev-037 kind=chat trade=hvac lang=en
+pls write a polite follow up text to this customer, she hasnt paid in 45 days:
+
+{{PERSON|Kateryna Bondar}}, {{STREET_ADDRESS|3318 Ginger Mill Rd}}, {{LOCATION|Leander}}. Invoice 7782 for $1,186.40, evaporator coil leak repair done Oct 30. we sent 2 reminders to {{EMAIL_ADDRESS|kbondar@example.com}}. her number is {{PHONE_NUMBER|(512) 555-0122}}. dont be rude, she's been a customer since 2021 and referred the {{PERSON|Kowalski}} family to us. sign it from {{ORGANIZATION|Bluebonnet Air & Heat}}
+
+@@@ id=dev-038 kind=sms trade=landscaping lang=en
+Hi this is {{PERSON|Darnell}} from {{ORGANIZATION|Agave Landscape Design}}, running about 20 min behind for your 1pm. Still on track to finish the irrigation repair today. Sorry Mr. {{PERSON|Ellison}}!
+
+@@@ id=dev-039 kind=crm_note trade=handyman lang=es-en
+nuevo empleado: {{PERSON|Gerardo Hinojosa}}, empieza el lunes. I-9 y W-4 recibidos. SSN {{US_SSN|987 65 4320}}. Dirección {{STREET_ADDRESS|4506 Dove Hollow Rd Apt 12}}, {{LOCATION|San Antonio}}. Cel {{PHONE_NUMBER|210 555 0131}}. Emergency contact su esposa {{PERSON|Itzel}}. Paga $22/hr, direct deposit via Gusto. Le toca camioneta #3.
+
+@@@ id=dev-040 kind=sms trade=plumbing lang=en
+Reminder: your water heater flush is scheduled for Wed Dec 30 between 10am-12pm. Please clear access to the garage. Reply C to confirm or R to reschedule. Ref #555-0144
+
+@@@ id=dev-041 kind=invoice trade=pool lang=en
+{{ORGANIZATION|FERNWOOD POOL CARE}}
+{{ORGANIZATION|Fernwood Pool Care LLC}}  •  {{PHONE_NUMBER|512-555-0170}}
+
+Monthly Statement – November 2026
+Account: FPC-00917
+Customer: {{PERSON|Jin-ho Kang}}
+Service address: {{STREET_ADDRESS|1144 Kestrel Way}}, {{LOCATION|Round Rock}}
+
+Date    Service                                   Amount
+11/04   Weekly service                            $41.25
+11/11   Weekly service                            $41.25
+11/18   Weekly service + filter clean             $96.25
+11/25   No service (Thanksgiving)                  $0.00
+        Chlorine tabs, 25 lb                      $89.00
+        Phosphate remover                         $24.50
+Total                                            $292.25
+
+Autopay: card on file {{CREDIT_CARD|3782-822463-10005}} will be charged on 12/05.
+Note from {{PERSON|Lien}}: heater igniter (Raypak 007100F) showing wear, recommend replacing before freeze.
+
+@@@ id=dev-042 kind=voicemail trade=catering lang=es-en
+Hola, buenas tardes, habla {{PERSON|Ana Lucía Aguilar}}, I'm calling about the quinceañera for my daughter {{PERSON|Daniela}}, it's on February 20th, va a ser como 120 personas en el salón de {{ORGANIZATION|Lomas del Bosque Event Center}} en {{LOCATION|San Antonio}}. Queremos taquiza y un pastel de tres pisos. Por favor llámeme al {{PHONE_NUMBER|210-555-0199}}, o mándeme un email a {{EMAIL_ADDRESS|analu.aguilar@example.com}}. Gracias.
+
+@@@ id=dev-043 kind=work_order trade=marine lang=en
+SERVICE ORDER #4471-M
+Vessel: s/v {{VESSEL_NAME|Halcyon Days}} (Catalina 30)
+Owner: {{PERSON|Babajide Ladipo}}
+Moored: {{LOCATION|Lake Austin Boat Club}}, dock 3
+Contact: {{EMAIL_ADDRESS|bladipo@example.com}}
+Tasks:
+  [ ] Pull and inspect Universal M25 raw water pump
+  [ ] Replace fuel filter (Racor 500FG element 2010PM)
+  [ ] Check standing rigging tension, port upper shroud loose
+  [ ] Winterize head
+Dock box combo: {{ACCESS_CODE|8-2-14}}
+Est. 6 hrs. Owner out of town until 1/9, OK to proceed.
+
+@@@ id=dev-044 kind=chat trade=tutoring lang=en
+Can you turn these notes into a short progress report for a parent? Keep it encouraging.
+
+- 7th grade, pre-algebra
+- strong on fractions now, still rushes word problems
+- missed 2 of last 8 sessions
+- quiz scores went from 62% to 81% since September
+- recommend continuing twice a week through the spring
+- homework: chapter 6 review, problems 1–24 odd
+
+@@@ id=dev-045 kind=crm_note trade=auto lang=en
+{{PERSON|Hassan El-Amin}} — fleet acct for {{ORGANIZATION|Granite Bay Courier LLC}}, 4 Transit vans. Van #2 in for check engine P0420, quoted cat conv $1,350, waiting on approval from his ops guy {{PERSON|Kieran}}. Net 30 billing. Send invoices to {{EMAIL_ADDRESS|ap.granitebay@example.com}}.
+
+@@@ id=dev-046 kind=json trade=bookkeeping lang=en
+{
+  "payout_id": "po_1Nf88XkQ",
+  "period": "2026-11-01/2026-11-30",
+  "gross_volume": 48211.75,
+  "fees": 1398.14,
+  "refunds": 220.0,
+  "net": 46593.61,
+  "top_payment_methods": [
+    {"brand": "visa", "last4": "4242", "count": 112},
+    {"brand": "amex", "last4": "0005", "count": 37}
+  ],
+  "deposit_account": "checking ****6610",
+  "business_ein": "12-3456789",
+  "memo": "Reconcile against QuickBooks before the 10th"
+}
+
+@@@ id=dev-047 kind=email trade=photography lang=en
+Subject: Headshots for the team – {{ORGANIZATION|Fairmont Legal Partners}}
+
+Hi {{PERSON|Grace Liu}},
+
+Following up on our call. For 14 attorneys and staff, I'd suggest setting up in your large conference room at {{STREET_ADDRESS|1100 Brazos Bend Blvd Ste 900}} so nobody has to leave the floor. Each person gets about 10 minutes, so we'd be done by lunch if we start at 8:30.
+
+Package pricing:
+  On-location setup (backdrop + 3 lights)   $350
+  Per person, 2 retouched selects           $95 x 14 = $1,330
+  Rush delivery (48 hrs)                    $200
+
+Your colleague {{PERSON|Kenji}} asked whether we can match the gray background from the 2024 photos – yes, I still have the files. My assistant {{PERSON|Bea}} will send a sign-up sheet for time slots.
+
+Thanks,
+{{PERSON|Feng Lin}}
+{{ORGANIZATION|Indigo Lens Studio}} | {{EMAIL_ADDRESS|feng@example.com}} | {{PHONE_NUMBER|512-555-0128}}
+
+@@@ id=dev-048 kind=sms trade=hvac lang=es-en
+oye {{PERSON|Chuy}} ya llegué con la señora {{PERSON|Contreras}} pero no hay nadie, el gate dice code pero no tengo. le marcas? su numero es {{PHONE_NUMBER|512-555-0188}}
+
+@@@ id=dev-049 kind=estimate trade=catering lang=en
+{{ORGANIZATION|Calloway Catering Co}}.
+Proposal for: {{ORGANIZATION|Brightleaf Software}} – Annual Awards Dinner
+Contact: {{PERSON|Imani Ellison}}, People Ops  |  {{EMAIL_ADDRESS|imani.e@example.com}}
+Venue: {{ORGANIZATION|Hacienda del Lago}}, {{LOCATION|Boerne}}
+Guests: 140     Date: Saturday, January 23
+
+Plated dinner, choice of two entrées
+  Herb-crusted chicken / mushroom risotto        140 x $48     $6,720.00
+Passed hors d'oeuvres (4 varieties, 1 hr)         140 x $14     $1,960.00
+Dessert station                                   140 x $9      $1,260.00
+Bar setup + 2 bartenders (bar by venue)                         $  650.00
+Staffing: captain + 9 servers, 6 hrs                           $2,880.00
+Service charge 20%                                             $2,694.00
+                                                  Total       $16,164.00
+
+25% non-refundable retainer to hold the date. Final count due 10 days prior.
+Prepared by {{PERSON|Gwen Calloway}}
+
+@@@ id=dev-050 kind=call_note trade=appliance lang=en
+Customer says Whirlpool washer WTW5000DW stops mid-cycle with F5 E2 code. Lid lock likely, part W11307249, $68. Told her service call is $89 and goes toward repair. Unit is out of warranty (bought 2019). Earliest slot Monday afternoon. She'll leave the laundry room door open.
+
+@@@ id=dev-051 kind=chat trade=property_mgmt lang=en
+Rewrite as a friendly notice to the tenant:
+
+Tenant {{PERSON|Lorenzo Becerra}} at {{STREET_ADDRESS|2210 Esperanza Loop Apt 5}}, {{LOCATION|El Paso}} — pest treatment Thurs 9-11, need access. If he's not home we'll use the master key. Contact {{PERSON|Fiona}} at {{ORGANIZATION|Cactus Flats Property Mgmt}} {{PHONE_NUMBER|(210) 555-0112}} with questions. Also remind him rent portal changed, new login at the office. Wifi for the clubhouse is now {{ACCESS_CODE|DesertBloom2027!}}
+
+@@@ id=dev-052 kind=sms trade=pool lang=en
+hi!! its {{PERSON|Dorota}} at the {{PERSON|Kaczmarek}} house, the pool is green again after all that rain 😭 any chance someone can come before friday? we have people coming. thx
+
+@@@ id=dev-053 kind=invoice trade=marine lang=en
+INVOICE M-10482
+Date: 12/12/2026      Terms: Due on receipt
+Bill to: Owner (see work order)
+Ship to: —
+
+Description                                          Qty   Rate      Total
+Yamaha F150 100-hr service kit 6EK-W0078-00           1    $189.95   $189.95
+Lower unit gear oil, 1 qt                             2    $ 18.50   $ 37.00
+Spark plugs NGK LFR6A-11                              4    $  9.25   $ 37.00
+Anode kit                                             1    $ 74.00   $ 74.00
+Labor                                               3.0    $135.00   $405.00
+Haul-out / launch                                     1    $150.00   $150.00
+                                                          Subtotal  $892.95
+                                                          Tax 8.25%  $ 27.10
+                                                          TOTAL     $920.05
+Hours at service: 512. Next service due at 612 hrs or 12 months.
+
+@@@ id=dev-054 kind=email trade=moving lang=en
+Subject: Credit application – commercial account
+
+Hello,
+
+Please find below the information requested for opening a net-30 account with {{ORGANIZATION|Hillcrest Moving & Storage}}.
+
+Business: {{ORGANIZATION|Bao's Noodle House}} (sole proprietorship)
+Owner: {{PERSON|Bao Huynh}}
+Owner SSN (for personal guarantee): {{US_SSN|078051120}}
+Business address: {{STREET_ADDRESS|7720 Indian Paintbrush Dr Ste B}}, {{LOCATION|Albuquerque}}, NM
+Phone: {{PHONE_NUMBER|737-555-0106}}
+Bank reference: available on request
+Trade references: {{ORGANIZATION|Golden Lotus Restaurant Supply}}, {{ORGANIZATION|Calloway Catering Co}}.
+
+We're relocating the kitchen equipment in late February and expect two more moves this year.
+
+Regards,
+{{PERSON|Bao Huynh}}
+
+@@@ id=dev-055 kind=voicemail trade=hvac lang=en
+Hey, it's {{PERSON|Guerline Jean-Baptiste}} returning your call about the maintenance plan. Yes, go ahead and put us down for the spring tune-up. Also my mother-in-law Mrs. {{PERSON|Dorval}} over on {{STREET_ADDRESS|411 Cedar Elm Ln}} in {{LOCATION|Kyle}} is interested too. Best number for me is {{PHONE_NUMBER|737 555 0137}}, after five. Okay, thank you.
+
+@@@ id=dev-056 kind=json trade=landscaping lang=en
+{
+  "contacts": [
+    {
+      "id": 5512,
+      "first_name": "{{PERSON|Faisal}}",
+      "last_name": "{{PERSON|Haddad}}",
+      "company": "{{ORGANIZATION|Haddad Family Dental}}",
+      "email": "{{EMAIL_ADDRESS|faisal.h@example.com}}",
+      "mobile": "{{PHONE_NUMBER|512.555.0179}}",
+      "address": "{{STREET_ADDRESS|5009 Lantana Ridge}}",
+      "city": "{{LOCATION|Georgetown}}",
+      "tags": ["commercial", "monthly mow", "net-15"]
+    },
+    {
+      "id": 5513,
+      "first_name": "{{PERSON|Carmen}}",
+      "last_name": "{{PERSON|Ledesma}}",
+      "company": "",
+      "email": "{{EMAIL_ADDRESS|carmenledesma@example.com}}",
+      "mobile": "{{PHONE_NUMBER|737-555-0124}}",
+      "address": "{{STREET_ADDRESS|88 Bramblewood Ct}}",
+      "city": "{{LOCATION|Round Rock}}",
+      "tags": ["residential", "spring cleanup"]
+    }
+  ]
+}
+
+@@@ id=dev-057 kind=sms trade=locksmith lang=en
+On my way, ETA 25 min. Price for the car lockout is $85, $20 more after 9pm. Card or cash ok. Text this number if you move.
+
+@@@ id=dev-058 kind=chat trade=marine lang=en
+summarize this thread into a short job sheet:
+
+owner {{PERSON|Luis Escobedo}} wants the yacht AC fixed before new years on M/Y "{{VESSEL_NAME|Blue Heron Lady}}" 58' Hatteras, she's at {{LOCATION|Hidden Cove Marina}} slip D-3. 3 Cruisair units, the salon one trips the breaker. captain is {{PERSON|Kip}} {{PHONE_NUMBER|5125550145}}. owner authorized up to $3k, said charge his card {{CREDIT_CARD|4242424242424242}} exp 08/28 and email the receipt to {{EMAIL_ADDRESS|escobedo.luis@example.com}}. also asked if we can look at the tender "{{VESSEL_NAME|Little Heron}}" generator
+
+@@@ id=dev-059 kind=crm_note trade=plumbing lang=es-en
+12/22 – {{PERSON|Arturo Benítez}} de {{ORGANIZATION|Encino Homes}} (GC) pide quote para rough-in de 3 casas nuevas en {{LOCATION|Las Cruces}}, lots 14-16 {{LOCATION|Linda Vista Estates}}. Quiere PEX, no copper. Mandar planos a {{EMAIL_ADDRESS|arturo.b@example.com}}. Pagan con tarjeta, dijo usar la {{CREDIT_CARD|3782 822463 10005}} para el deposit. Follow up el lunes.
+
+@@@ id=dev-060 kind=work_order trade=solar lang=en
+WORK ORDER SOL-0391
+System: 8.4 kW, 21x Qcells Q.PEAK DUO BLK ML-G10+ 400W
+Inverter: Enphase IQ8M-72-2-US microinverters (21)
+Gateway: IQ Combiner 4C, S/N 122147055501
+Issue: 3 microinverters not reporting in Enlighten since Dec 14.
+Action: Check trunk cable connectors on array 2, power cycle gateway, swap units if failed (RMA pending).
+Roof access via rear ladder hook. Homeowner aware; no attic entry needed.
+Est. 2.5 hrs. Bill under warranty, no charge to customer.
