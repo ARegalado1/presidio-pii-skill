@@ -1,0 +1,433 @@
+@@@ id=test-117 kind=sms trade=electrical lang=en
+hey its {{PERSON|Marisol}} from the {{STREET_ADDRESS|412 Wexford Ct}} job. breaker in the garage keeps tripping when the freezer kicks on. can {{PERSON|Tyrone}} come back thurs? garage code is {{ACCESS_CODE|8826}}
+
+@@@ id=test-118 kind=email trade=plumbing lang=en
+Subject: Water heater replacement – quote #Q-24419
+
+Good morning Mr. {{PERSON|Nguyen}},
+
+Thank you for letting us take a look on Tuesday. The 50-gallon Rheem unit at {{STREET_ADDRESS|2207 Sycamore Ridge Dr}}, {{LOCATION|Cary}}, NC 27519 is 14 years old and the tank is weeping at the bottom seam, so we don't recommend repairing it.
+
+Option 1: like-for-like 50 gal gas tank, installed, $2,180.00
+Option 2: Navien NPE-240A2 tankless, installed with new venting, $4,950.00
+
+Both options include haul-away, permit and a new expansion tank. We can usually schedule within 3 business days of approval.
+
+Best regards,
+{{PERSON|Wendell Okoro}}
+Service Manager, {{ORGANIZATION|Riverbend Plumbing Co}}.
+{{PHONE_NUMBER|(919) 555-0134}} | {{EMAIL_ADDRESS|wendell@example.com}}
+
+@@@ id=test-119 kind=invoice trade=tutoring lang=en
+{{ORGANIZATION|Summit Prep Tutoring LLC}}
+INVOICE #2026-0412          Date: Nov 30, 2026
+
+Bill to:
+{{PERSON|Priya Venkataraman}}
+{{STREET_ADDRESS|88 Montclair Ave Apt 4C}}
+{{LOCATION|Durham}}, NC 27705
+
+Student: {{PERSON|Rohan}} (Grade 10)
+Tutor: Ms. {{PERSON|Yolanda Pierce}}
+
+Description                          Qty    Rate      Amount
+SAT Math sessions (1.5 hr)            6     $70.00    $420.00
+Practice test proctoring (3 hr)       1     $90.00     $90.00
+Materials – Official SAT guide        1     $32.99     $32.99
+                                             Subtotal  $542.99
+                                      Sibling discount  -$25.00
+                                            TOTAL DUE  $517.99
+
+Terms: Net 15. Questions about this invoice: {{EMAIL_ADDRESS|billing.summitprep@example.com}}
+
+@@@ id=test-120 kind=work_order trade=appliance lang=en
+WORK ORDER WO-55810
+Unit: Whirlpool WRF555SDFZ refrigerator
+Serial: K91204477
+Complaint: tenant reports ice maker not filling since last week. Property manager approved repairs up to $350.
+Parts used: W10873791 water inlet valve ........ $58.40
+Labor: 1.0 hr ......................................... $95.00
+Tech notes: replaced valve, flushed line, tested 3 harvest cycles OK. Filter is overdue (last changed March), recommended replacement.
+Follow-up: none required.
+
+@@@ id=test-121 kind=crm_note trade=grooming lang=en
+{{PERSON|Rosa Quintanilla}} — 2 goldendoodles. the smaller one matts bad behind ears, shave down ok per owner. prefers sat AM, hates waiting room so text when ready. pays venmo. cell {{PHONE_NUMBER|404.555.0172}}. lives in {{LOCATION|Decatur}} on {{STREET_ADDRESS|1930 Vanderlyn Rd}}
+
+@@@ id=test-122 kind=sms trade=moving lang=es-en
+hola buenas, soy {{PERSON|Yesenia Ramírez}}, para la mudanza del sábado nos vamos de {{STREET_ADDRESS|3415 Mulberry Ln}} en {{LOCATION|Matthews}} a un apartamento en {{LOCATION|Charlotte}}, {{STREET_ADDRESS|600 Tryon Park Blvd Apt 1210}}. el elevator hay que reservarlo, el building manager es {{PERSON|Omar}} y su cel es {{PHONE_NUMBER|704-555-0119}}. cuantos guys van a mandar? tenemos un sofa sectional bien pesado
+
+@@@ id=test-123 kind=call_note trade=bookkeeping lang=en
+called back {{PERSON|Zeke Mbatha}} re Q4 sales tax. owns {{ORGANIZATION|Pine Hollow Coffee}}, thinks we double counted the nov square deposits ($4,212.55) bc the payout hit on the 1st. told him id pull the bank rec monday and compare against the square summary. also wants his wife {{PERSON|Thandi}} added as a user in quickbooks, need her email, he'll text it. callback {{PHONE_NUMBER|9195550157}} after 3
+
+@@@ id=test-124 kind=estimate trade=painting lang=en
+ESTIMATE #E-3307
+Prepared for: Homeowner
+Scope: Interior repaint – 3 bedrooms + hallway
+  Walls: SW 7015 Repose Gray (eggshell)
+  Trim/doors: SW 7006 Extra White (semi-gloss)
+  Ceilings: flat white
+Prep: patch nail holes, caulk baseboards, spot prime water stain in hall ceiling.
+
+Materials: 9 gal Sherwin-Williams Duration @ $78.00 ........ $702.00
+Sundries (tape, plastic, caulk) ............................ $85.00
+Labor: 3 painters x 2.5 days ............................. $3,900.00
+Furniture moving (light) ................................... $173.00
+TOTAL ................................................... $4,860.00
+
+30% deposit to schedule. Estimate valid 30 days. Work hours Mon–Fri 7:30 am – 4:00 pm.
+
+@@@ id=test-125 kind=json trade=detailing lang=en
+{"payment_id": "pay_8XK2210", "merchant": "{{ORGANIZATION|Velvet Shine Mobile Detailing}}", "customer": {"name": "{{PERSON|Marcus Tran}}", "email": "{{EMAIL_ADDRESS|mtran.cars@example.com}}", "phone": "{{PHONE_NUMBER|+1 704 555 0164}}"}, "card": {"number": "{{CREDIT_CARD|4012888888881881}}", "brand": "visa", "exp": "09/28"}, "amount": 28500, "currency": "usd", "service": "Full interior + ceramic spray sealant", "status": "succeeded"}
+
+@@@ id=test-126 kind=voicemail trade=locksmith lang=en
+Hi, um, this is {{PERSON|Ngozi Okonkwo}}, I locked my keys in my car, it's still running. I'm in the parking lot behind the dental office at {{STREET_ADDRESS|210 Meeting St}} in {{LOCATION|Charleston}}. It's a gray 2019 Camry, plate starts with R-T-X. My number is {{PHONE_NUMBER|(843) 555-0148}}. Please call back as soon as you can, I have to pick up my son at four.
+
+@@@ id=test-127 kind=chat trade=locksmith lang=en
+can you rewrite this so it sounds more professional but still friendly: hey just a heads up the rekey for the back door is gonna be $65 per cylinder plus the $89 trip charge, we can do it tuesday between 10 and 2. we take card or check no cash. if you want the deadbolt swapped too thats another $120 installed. let me know
+
+@@@ id=test-128 kind=invoice trade=electrical lang=en
+{{ORGANIZATION|Voltline Electric LLC}}
+{{STREET_ADDRESS|5100 Westinghouse Blvd Ste 112}}, {{LOCATION|Charlotte}}, NC 28273
+NC Lic. U.32211 | EIN 88-1234567
+
+INVOICE 10477                         Date: 12/11/2026
+Bill To: {{ORGANIZATION|Yardley Commons HOA}}
+Attn: {{PERSON|Ophelia Sutton}}, Treasurer
+Job site: {{STREET_ADDRESS|7 Yardley Commons Way}} (pool house)
+
+1  Replace GFCI receptacles, weather-resistant (Leviton)   2 @ $38.00     $76.00
+2  Replace photocell, parking lot pole light               1 @ $64.00     $64.00
+3  200A panel inspection + torque check                    1 @ $150.00   $150.00
+4  Labor                                                   3.5 hr @ $115 $402.50
+                                                   Subtotal             $692.50
+                                                   Materials tax         $9.80
+                                                   TOTAL                $702.30
+Paid in full – card ending 1881. Thank you!
+
+@@@ id=test-129 kind=chat trade=cleaning lang=es-en
+Me puedes ayudar a escribir esto en inglés para una clienta? Quiero decirle a la señora {{PERSON|Whitaker}} que no podemos ir a limpiar el jueves porque {{PERSON|Mirna}} está enferma y yo sola no alcanzo, y que la nueva fecha sería el lunes a las 9. También que el código de la alarma que nos dio ({{ACCESS_CODE|4409}}) no funcionó la última vez y que nos mande el nuevo por favor. Que suene amable, no quiero perder esta clienta
+
+@@@ id=test-130 kind=work_order trade=plumbing lang=en
+WO #P-88231            Priority: HIGH
+Customer: {{PERSON|Simone Okafor-Reyes}}
+Site: {{STREET_ADDRESS|1422 Quail Hollow Rd}}, {{LOCATION|Charlotte}}
+Contact: {{PHONE_NUMBER|704.555.0103}}
+Access: side gate code {{ACCESS_CODE|6694}}
+Issue: suspected slab leak – meter dial spinning with all fixtures off, warm spot on kitchen tile.
+Assigned: {{PERSON|Rafael}} / {{PERSON|Tomasz}}
+Bring: acoustic leak detector, thermal camera, 3/4" copper repair kit
+Notes: large dog in backyard, friendly. Customer works from home, upstairs office – keep noise down 10–11 for her call.
+
+@@@ id=test-131 kind=crm_note trade=bookkeeping lang=en
+Monthly close checklist – client #C-0192
+- reconcile 2 checking accts + 1 Amex (stmt closes the 18th)
+- payroll runs through Gusto, 6 W-2 employees, 1 contractor (1099 in Jan)
+- sales tax filed quarterly, NC
+- owner wants P&L by class by the 10th of each month
+- fee $425/mo, billed on the 1st
+EIN 61-4489023 on file. W-9 not needed.
+
+@@@ id=test-132 kind=email trade=catering lang=en
+From: {{EMAIL_ADDRESS|events.vasquez@example.com}}
+To: {{EMAIL_ADDRESS|orders@example.com}}
+Subject: Re: rehearsal dinner menu
+
+Hi {{PERSON|Wren}},
+
+We'd like to go with Option B (braised short rib, the farro salad, and the mini pecan pies) for 48 guests on Saturday, March 6. The venue is {{ORGANIZATION|Wisteria Hall}} at {{STREET_ADDRESS|318 Rutherford St}} in {{LOCATION|Greenville}}. Load-in is after 3pm; the coordinator there is {{PERSON|Tessa Montgomery}} and her cell is {{PHONE_NUMBER|843-555-0181}}.
+
+One guest has a severe tree nut allergy, so could we swap the pecan pies for something safe? Lemon bars would be great.
+
+Thanks so much,
+{{PERSON|Valeria Vásquez}}
+
+@@@ id=test-133 kind=sms trade=painting lang=en
+Mr {{PERSON|Odom}} said go ahead w the accent wall, color is Naval SW 6244. hes out of town til the 4th, key under the blue pot by the back steps, alarm code {{ACCESS_CODE|1972}} then hit off
+
+@@@ id=test-134 kind=json trade=grooming lang=en
+{"booking_id": "BK-30917", "service": "Bath + tidy (large breed)", "duration_min": 90, "price": 85.00, "add_ons": ["nail grind", "teeth brushing"], "slot": "2027-01-09T10:30:00", "staff_id": "S-04", "status": "confirmed", "notes": "owner requests no bandana; senior dog, go slow on the table"}
+
+@@@ id=test-135 kind=call_note trade=moving lang=en
+Spoke w/ {{PERSON|Mehmet Yilmaz}} 2:40pm. 3BR move {{LOCATION|Raleigh}} -> {{LOCATION|Atlanta}}, wants pack + load Jan 14, delivery 16th. upright piano on 2nd floor, narrow stair w/ a turn - need 4 guys + piano board. new place is a townhouse at {{STREET_ADDRESS|925 Ponce Mill Ct}}, HOA requires COI. ballpark $6.8-7.2k, sending binding estimate to {{EMAIL_ADDRESS|m.yilmaz77@example.com}}. employer {{ORGANIZATION|Northgate Analytics}} may reimburse so he needs itemized invoice, not just total.
+
+@@@ id=test-136 kind=voicemail trade=plumbing lang=es-en
+Hola, buenas tardes, le habla {{PERSON|Socorro Mendoza}}. Tengo un leak debajo del kitchen sink y ya está mojando todo el cabinet, cerré la llavecita pero sigue goteando. Vivo en {{STREET_ADDRESS|47 Rosewood Trail}}, en {{LOCATION|Gastonia}}. Por favor llámeme al {{PHONE_NUMBER|704 555 0126}}, y si no contesto mi hijo {{PERSON|Ulises}} está en la casa toda la tarde. Gracias.
+
+@@@ id=test-137 kind=invoice trade=detailing lang=en
+{{ORGANIZATION|Wax & Wane Auto Spa}}
+Invoice # WW-1188                       Date: Dec 5, 2026
+
+Customer: {{PERSON|Seo-yeon Park}}
+Service location: {{STREET_ADDRESS|1650 Paces Ferry Pl}}, {{LOCATION|Marietta}}, GA
+Vehicle: 2022 Kia Telluride, white – VIN 5XYP5DHC2NG212345
+
+Signature Detail (3-row SUV)                    $289.00
+Pet hair removal                                 $45.00
+Headlight restoration (pair)                     $70.00
+Engine bay clean                                 $40.00
+Mobile service fee                               $25.00
+---------------------------------------------------------
+Total                                           $469.00
+Paid: Mastercard ending 8210
+
+@@@ id=test-138 kind=voicemail trade=property_mgmt lang=en
+Hey, it's the property manager calling about the work order for unit 3B. Tenant says the disposal is humming again and won't spin. It's the Badger 5 you put in back in March so it should still be under warranty. No rush, any day next week works, the master key is in the office lockbox like usual. Thanks.
+
+@@@ id=test-139 kind=crm_note trade=moving lang=en
+New hire – {{PERSON|Terrence Whitlock}}, helper/driver, start 1/5.
+SSN {{US_SSN|987-65-4325}} (verified vs card), I-9 done.
+DL class C, no CDL yet – wants to test in spring.
+Personal email: {{EMAIL_ADDRESS|t.whitlock.moves@example.com}}
+Emergency contact: {{PERSON|Viola Whitlock}} (mom) {{PHONE_NUMBER|404-555-0190}}
+Address: {{STREET_ADDRESS|2281 Memorial Dr SE Apt 6}}, {{LOCATION|Atlanta}} GA 30317
+Uniform XL, boots 11. Pay $19/hr, review at 90 days.
+
+@@@ id=test-140 kind=chat trade=tutoring lang=en
+summarize this parent email in 3 bullets so i can paste it into my notes:
+
+"Hi, this is {{PERSON|Nadia Rahman}}, {{PERSON|Zayn}}'s mom. He's really struggling with stoichiometry and his chem test is on the 12th. Can we bump up to twice a week until then, maybe Tues/Thurs at 5? We can meet at the {{LOCATION|Chapel Hill}} library again or at our house, whichever is easier. Also his friend {{PERSON|Omari}} might want to join – could we split the rate if they come together? Thank you!!"
+
+@@@ id=test-141 kind=invoice trade=moving lang=en
+INVOICE #M-20931
+Bill To: ______________________
+Service date: 12/02/2026
+
+Crew: 3 movers + 26' box truck
+Hours: 6.5 @ $165/hr ............................ $1,072.50
+Travel fee (flat) ................................... $120.00
+Small boxes 10 @ $2.75 ............................... $27.50
+Wardrobe boxes 6 @ $14.00 ............................ $84.00
+Packing tape 2 @ $4.50 ................................ $9.00
+Shrink wrap 1 roll .................................. $22.00
+Fuel surcharge (4%) ................................. $53.36
+TOTAL ............................................. $1,388.36
+
+Payment: card ending 1881, auth code 555019
+Thank you for your business! EIN 87-3310045
+
+@@@ id=test-142 kind=sms trade=detailing lang=en
+yo its {{PERSON|Mykel}}, can u do the f150 sat instead of sun? same spot, {{STREET_ADDRESS|800 Sharon Rd W}} parking deck level 3 by the elevators. lmk
+
+@@@ id=test-143 kind=sms trade=electrical lang=es-en
+buenos dias {{PERSON|Mateo}}, mañana a que hora llegan para lo del panel? mi esposo {{PERSON|Rigoberto}} se va a trabajar a las 7 pero yo si estoy aqui. la puerta del garage tiene codigo {{ACCESS_CODE|8064}} por si acaso. gracias - {{PERSON|Zoraida}}
+
+@@@ id=test-144 kind=email trade=electrical lang=en
+Subject: Panel reminder for service calls
+
+Team –
+
+Quick reminder that any Federal Pacific Stab-Lok panel found on a service call gets flagged on the work order and photographed (cover off, breakers visible). Do not reset tripped breakers on those panels. Quote replacement starting at $2,400 for 100A and $3,100 for 200A, permit included.
+
+The meter base we stock is part # U4801XL5T9; the 555-series ground rods are back in the warehouse as of Monday.
+
+Thanks, and drive safe this week.
+
+@@@ id=test-145 kind=estimate trade=locksmith lang=en
+{{ORGANIZATION|Mortise & Key Locksmiths}}
+ESTIMATE EST-0731                                   Valid 30 days
+
+Customer: {{ORGANIZATION|Sable Ridge Dental Group}}
+Contact: Dr. {{PERSON|Usha Patel}}; office manager {{PERSON|Raymond}}
+Location: {{STREET_ADDRESS|4404 Six Forks Rd Ste 210}}, {{LOCATION|Raleigh}}, NC 27609
+
+- Rekey 14 cylinders to new master key system (Schlage SC4)   14 x $28    $392.00
+- Install pushbutton lock, Kaba Simplex 1000 series            2 x $465    $930.00
+- Restricted keys, cut and stamped DND                         20 x $9      $180.00
+- Labor / programming                                                       $240.00
+                                                             TOTAL       $1,742.00
+
+@@@ id=test-146 kind=json trade=plumbing lang=en
+{"contacts": [{"id": "c_1001", "first_name": "{{PERSON|Wilhelmina}}", "last_name": "{{PERSON|Oyelaran}}", "email": "{{EMAIL_ADDRESS|willa.oyelaran@example.com}}", "phone": "{{PHONE_NUMBER|919-555-0111}}", "address": {"street": "{{STREET_ADDRESS|311 Shepherd St}}", "city": "{{LOCATION|Durham}}", "state": "NC", "zip": "27707"}, "tags": ["tankless", "annual-flush"]}, {"id": "c_1002", "first_name": "{{PERSON|Viktor}}", "last_name": "{{PERSON|Nowak}}", "email": "{{EMAIL_ADDRESS|vnowak@example.com}}", "phone": "{{PHONE_NUMBER|(919) 555-0177}}", "company": "{{ORGANIZATION|Nowak Rentals LLC}}", "address": {"street": "{{STREET_ADDRESS|9 Morehead Ave Unit B}}", "city": "{{LOCATION|Durham}}", "state": "NC", "zip": "27701"}, "tags": ["landlord", "net-30"]}]}
+
+@@@ id=test-147 kind=sms trade=plumbing lang=en
+running about 25 min behind, previous job had a seized shutoff. should be there by 11:15. its the white van w the ladder rack. invoice will come by text after
+
+@@@ id=test-148 kind=email trade=bookkeeping lang=en
+Subject: W-9 info for my 1099
+
+Hi {{PERSON|Mona}},
+
+Here's what you asked for. I don't have an EIN, I'm a sole prop, so use my SSN: {{US_SSN|666 40 2871}}.
+
+Legal name: {{PERSON|Xavier Q. Rountree}}
+Business name: {{ORGANIZATION|Rountree Tile & Stone}}
+Mailing: {{STREET_ADDRESS|PO Box 4418}}, {{LOCATION|Concord}}, NC 28027
+
+Total from {{ORGANIZATION|Westbrook Builders}} this year should be around $38,400 – I'll send the last two check stubs Friday.
+
+Thanks,
+{{PERSON|Xavier}}
+
+@@@ id=test-149 kind=work_order trade=painting lang=en
+JOB TICKET 2026-1209
+Client: {{PERSON|Patrice Toussaint}} – {{PHONE_NUMBER|843-555-0127}} / {{EMAIL_ADDRESS|ptoussaint@example.com}}
+Address: {{STREET_ADDRESS|62 Saltmarsh Ln}}, {{LOCATION|Mount Pleasant}} SC
+HOA: {{ORGANIZATION|Rivertowne Country Club HOA}} – color approval letter required BEFORE start
+Scope: exterior body + trim, Hardie siding, 2 coats. Body SW 9130 Evergreen Fog, trim Pure White. Power wash day 1, caulk/prime day 2.
+Crew lead: {{PERSON|Santiago}}
+Community gate code: {{ACCESS_CODE|0419}}
+Weather hold if rain chance > 40%. Est. 5 working days.
+
+@@@ id=test-150 kind=call_note trade=catering lang=es-en
+Llamó Doña {{PERSON|Marta Villalobos}} – quiere 200 tamales para el 24, mitad pollo mitad puerco, y 3 bandejas de arroz con frijoles. pickup a las 10am, no delivery. deposit $150 por zelle ya mandado. es para la posada de la iglesia en {{LOCATION|Marietta}}. su número {{PHONE_NUMBER|404 555 0138}}, prefiere whatsapp
+
+@@@ id=test-151 kind=crm_note trade=grooming lang=en
+Rebook every 6 wks. Standard poodle, continental clip, short feet, round topknot. Sensitive skin – oatmeal shampoo only, no fragrance spray. Nervous with dryer, use low. Last visit 11/18, $110 + $20 tip. Card ending 8210 on file.
+
+@@@ id=test-152 kind=call_note trade=catering lang=en
+{{PERSON|Ruth Sandoval}} called to pay balance for the 1/10 retirement lunch ({{ORGANIZATION|Mercer & Vale CPAs}}, 35 ppl). read card over phone {{CREDIT_CARD|5200 8282 8282 8210}} exp 04/29, billing zip 28203. charged $1,312.40, receipt sent to {{EMAIL_ADDRESS|rsandoval@example.com}}. she needs veg option for 4 and one GF, will confirm count by the 6th
+
+@@@ id=test-153 kind=sms trade=tutoring lang=en
+hi mr {{PERSON|Thornton}} this is {{PERSON|Wanjiru}}'s mom, she has strep so we need to cancel tmrw :( can we make it up sat morning? sorry for the late notice
+
+@@@ id=test-154 kind=estimate trade=electrical lang=en
+Estimate #EV-0442
+Customer: see attached work order
+Scope: Install Level 2 EV charger (customer-supplied ChargePoint Home Flex), hardwired.
+  - 60A 2-pole breaker ........................... $85.00
+  - 6/3 NM-B, approx. 45 ft ...................... $210.00
+  - Disconnect + mounting hardware ............... $96.00
+  - Labor, 6 hrs @ $125 .......................... $750.00
+  - Permit + inspection .......................... $185.00
+  - Drywall patch (2 holes, no paint) ............ $120.00
+Total ............................................ $1,446.00
+Utility rebate of up to $500 may apply. Load calc shows 200A service has capacity.
+
+@@@ id=test-155 kind=email trade=moving lang=en
+From: {{PERSON|Yusuf Mansour}} <{{EMAIL_ADDRESS|yusuf.mansour@example.com}}>
+Subject: COI request – move-in Dec 30
+
+Hello,
+
+I'm moving into {{STREET_ADDRESS|1100 Peachtree St NE Unit 1904}} in {{LOCATION|Atlanta}} on the 30th. The building ({{ORGANIZATION|Mercury Tower Residences}}) requires a certificate of insurance naming {{ORGANIZATION|Valor Property Partners LLC}} as additional insured, sent to the concierge at {{EMAIL_ADDRESS|concierge.mercury@example.com}} at least 48 hours before. Loading dock hours are 9–4 and the freight elevator must be reserved in 3-hour blocks.
+
+Could you confirm you can get that over by Friday?
+
+Thank you,
+{{PERSON|Yusuf}}
+{{PHONE_NUMBER|404.555.0155}}
+
+@@@ id=test-156 kind=json trade=tutoring lang=en
+{"event": "booking.created", "data": {"tutor": "{{PERSON|Mireille Saint-Fleur}}", "student": "{{PERSON|Tobiah Morgan}}", "parent_email": "{{EMAIL_ADDRESS|tmorgan.family@example.com}}", "subject": "AP Calculus BC", "location": "{{LOCATION|Cary}}", "mode": "in_person", "start": "2027-01-06T16:00:00-05:00", "rate_usd": 75, "recurring": "weekly"}}
+
+@@@ id=test-157 kind=chat trade=bookkeeping lang=es-en
+Traduce esto al inglés por favor, es para un cliente nuevo que no lee bien español:
+
+"Estimado Sr. {{PERSON|Montoya}}, ya recibimos los bank statements de octubre y noviembre de {{ORGANIZATION|Taquería Santa Rosa}}. Todavía nos faltan los recibos de la tarjeta de crédito del negocio y el payroll report de diciembre. Los puede mandar a {{EMAIL_ADDRESS|docs.numeros@example.com}} antes del viernes? Saludos, {{PERSON|Rocío}}"
+
+@@@ id=test-158 kind=chat trade=painting lang=en
+make this into a short facebook post, upbeat but not cheesy: Winter special – 15% off interior painting booked before Feb 28. Cabinets, trim, accent walls, whole house. Free color consult. Licensed & insured, 12 years in business, 5 star reviews. Call or text for a free quote.
+
+@@@ id=test-159 kind=voicemail trade=electrical lang=en
+yeah hey this is {{PERSON|Wade Pruitt}} with {{ORGANIZATION|Yellowjacket Builders}}, I got framing inspection Friday at the {{PERSON|Moreland}} job, {{STREET_ADDRESS|3509 Uwharrie Rd}} out in {{LOCATION|Concord}}, and I need your rough-in done by Thursday or we gotta push everything a week. Call me back on my cell {{PHONE_NUMBER|704-555-0145}}, or the office is {{PHONE_NUMBER|(704) 555-0100}} extension 3. Thanks bud.
+
+@@@ id=test-160 kind=invoice trade=grooming lang=en
+{{ORGANIZATION|Scruff & Sudz Grooming}}
+{{STREET_ADDRESS|219 Westover Pkwy Ste C}} · {{LOCATION|Matthews}}, NC 28105 · {{PHONE_NUMBER|704.555.0161}}
+
+Receipt #4471-B          12/19/2026 1:45 PM
+Client: {{PERSON|Odalys Pérez}}
+Pet: Labradoodle, 62 lb
+
+Full groom (large)        $95.00
+De-shed treatment         $25.00
+Nail grind                $15.00
+Subtotal                 $135.00
+Tip                       $25.00
+TOTAL                    $160.00
+Paid Visa •••• 1881
+Groomer: {{PERSON|Nikki}}
+
+@@@ id=test-161 kind=work_order trade=locksmith lang=en
+Service ticket LS-3392
+Rekey 4 exterior cylinders (Kwikset SmartKey, KW1 keyway), issue 6 new keys.
+Customer states previous tenant did not return keys. Lockout fee waived per manager.
+Time on site: 9:42–10:31
+Total $186.00 – paid card ending 8210.
+
+@@@ id=test-162 kind=sms trade=bookkeeping lang=en
+{{PERSON|Mona}} sorry to bug u. irs letter came for {{ORGANIZATION|Sweetgrass Linen Co}}, CP2000 i think?? taking pic now. also my new email is {{EMAIL_ADDRESS|naledi.sweetgrass@example.com}} pls update it - {{PERSON|Naledi}}
+
+@@@ id=test-163 kind=crm_note trade=detailing lang=es-en
+Cliente: {{PERSON|Wilfredo Ortiz}}. 2 trucks de trabajo de {{ORGANIZATION|Ortiz Roofing & Gutters}}, quiere interior detail cada mes, primer lunes. los dejan en el yard en {{STREET_ADDRESS|7720 Tuckaseegee Rd}}, el portón tiene candado, combinación {{ACCESS_CODE|3-19-27}}. mucho polvo de shingles, cobrar extra $30. paga por zelle al {{PHONE_NUMBER|704-555-0132}}
+
+@@@ id=test-164 kind=chat trade=solar lang=en
+can you clean up these notes into a neat credit app summary for our finance partner, bullet form:
+
+applicant {{PERSON|Thaddeus Mathis}}, dob 3/14/1971, ssn {{US_SSN|987654325}}, home {{STREET_ADDRESS|58 Nantucket Dr}}, {{LOCATION|Greenville}} SC, owned 11 yrs no mortgage. employer {{ORGANIZATION|Upstate Precision Machining}}, machinist 19 yrs, ~92k/yr. co-applicant wife {{PERSON|Renée}}, part time. system 8.4 kW w/ 16 panels, financed amt $21,750, 20 yr term
+
+@@@ id=test-165 kind=json trade=plumbing lang=en
+{"invoice_number": "INV-01992", "issue_date": "2026-12-01", "due_date": "2026-12-31", "bill_to": null, "line_items": [{"sku": "PEX-34-100", "description": "3/4\" PEX-A tubing 100ft", "qty": 1, "unit_price": 89.0}, {"sku": "SV-555-0142", "description": "SharkBite 1/2\" ball valve", "qty": 4, "unit_price": 14.25}, {"sku": "LAB-STD", "description": "Labor (hrs)", "qty": 3.5, "unit_price": 110.0}], "subtotal": 531.0, "tax_rate": 0.0725, "total": 569.50, "terms": "Net 30"}
+
+@@@ id=test-166 kind=call_note trade=property_mgmt lang=en
+{{PERSON|Võ Thị Mai}} ({{ORGANIZATION|Willowmere Apartments}}, {{STREET_ADDRESS|1500 Yorkmont Rd Apt 204}}, {{LOCATION|Charlotte}}) – kitchen outlet breaker trips when microwave + kettle run together. probably shared 15A circuit. dispatching our electrician, entry ok w/ notice but she works nights so before 2pm only. daughter {{PERSON|Uyen}} speaks english better, call her at {{PHONE_NUMBER|+1 (704) 555-0188}}
+
+@@@ id=test-167 kind=estimate trade=catering lang=en
+{{ORGANIZATION|Saffron & Sage Catering}}
+QUOTE Q-2027-014
+
+Prepared for: {{ORGANIZATION|Ponder Hill Elementary PTA}}
+Contact: Mrs. {{PERSON|Oluwaseun Taiwo}}
+Event: Teacher appreciation luncheon, Friday Feb 13, 11:30 am
+Guests: 60
+
+Menu – Southern buffet: herb roasted chicken, mac & cheese, green beans, cornbread, banana pudding, sweet & unsweet tea
+Per person $18.50 x 60 ......................... $1,110.00
+Service staff 2 x 3 hr @ $30 ..................... $180.00
+Delivery & setup ................................... $45.00
+Subtotal ......................................... $1,335.00
+(No gratuity charged for school events)
+
+Questions: {{EMAIL_ADDRESS|hello.saffronsage@example.com}} | {{PHONE_NUMBER|919.555.0122}}
+
+@@@ id=test-168 kind=sms trade=marine lang=en
+hey its {{PERSON|Rusty}}, can u guys look at the bilge pump on {{VESSEL_NAME|Moonshadow}} this wk? float switch is sticking i think. shes in slip C-14 at {{LOCATION|Wando River Marina}}, key is in the console
+
+@@@ id=test-169 kind=sms trade=detailing lang=en
+reminder: ceramic coating needs 24 hrs to cure, no wash for 7 days, and no automatic car washes ever pls 🙏 next maintenance wash in 3 months is $65. thanks again!
+
+@@@ id=test-170 kind=email trade=cleaning lang=es-en
+Subject: Limpieza move-out
+
+Hola {{PERSON|Yanet}},
+
+La inquilina sale el 31, necesito un deep clean del {{STREET_ADDRESS|404 Ridgecrest Ave Apt 2}} en {{LOCATION|Athens}} para el 2 de enero. El lockbox está en la reja del frente, código {{ACCESS_CODE|6150}}. Incluye fridge, oven, ventanas por dentro y los baseboards. La factura a {{ORGANIZATION|Oconee Street Rentals}} como siempre, net 15.
+
+Gracias,
+{{PERSON|Tomás Rivera}}
+{{ORGANIZATION|Oconee Street Rentals}} | {{PHONE_NUMBER|404-555-0109}}
+
+@@@ id=test-171 kind=json trade=marine lang=en
+{"wo": "MAR-2219", "vessel": {"name": "{{VESSEL_NAME|Sea Wren}}", "make": "Hatteras", "length_ft": 72, "type": "M/Y"}, "owner": "{{PERSON|Vaughn Whitfield}}", "captain": "{{PERSON|Malik Rhodes}}", "captain_phone": "{{PHONE_NUMBER|843.555.0193}}", "location": "{{LOCATION|Shem Creek Marina}}", "tasks": ["port generator impeller", "replace raw water strainer gasket", "detail flybridge"], "est_hours": 9, "status": "scheduled"}
+
+@@@ id=test-172 kind=call_note trade=electrical lang=en
+customer called asking if we do generator interlocks. told her yes, $650–900 depending on panel brand, plus permit. she has a Generac GP8000E portable, 30A twist lock outlet. will call back after christmas to book, didnt leave a number, said shed call the main line.
+
+@@@ id=test-173 kind=email trade=marine lang=en
+Subject: Haul-out & bottom paint – s/v {{VESSEL_NAME|Tern Again}}
+
+Hi {{PERSON|Sunil}},
+
+Confirming the haul-out for s/v {{VESSEL_NAME|Tern Again}} (34' Catalina) on January 8 at {{ORGANIZATION|Wappoo Creek Boatworks}}. Please quote two coats of ablative and a new cutless bearing while she's out. While you're at it, could someone check the pontoon we call {{VESSEL_NAME|Mamá Mía}}? The port tube has a slow leak. Both are at {{LOCATION|Shem Creek Marina}} until then.
+
+You can bill the card on file, or if that one declines use {{CREDIT_CARD|4012-8888-8888-1881}}.
+
+Regards,
+{{PERSON|Moira Quigley}}
+{{EMAIL_ADDRESS|moira.q@example.com}}
+
+@@@ id=test-174 kind=invoice trade=handyman lang=en
+{{ORGANIZATION|Uptown Fix-It Co}}.
+Invoice 3318                              Due on receipt
+
+Bill to: {{PERSON|Zainab Oduya}}
+{{STREET_ADDRESS|2714 Whitehall Ave}}
+{{LOCATION|Decatur}}, GA 30030
+
+Mount 65" TV, conceal wires in wall .............. $225.00
+Hang 3 floating shelves .......................... $90.00
+Replace bathroom exhaust fan (Broan 80 CFM) ..... $185.00
+Caulk tub surround ............................... $60.00
+Total ............................................ $560.00
+
+Card on file: {{CREDIT_CARD|5200 8282 8282 8210}} – charged 12/21/2026
