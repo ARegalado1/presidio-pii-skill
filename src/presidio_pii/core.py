@@ -464,7 +464,7 @@ def _scrub_locked(text: str, entities: list[dict], store: MappingStore, sid: str
     old_reserved = {str(k): int(v) for k, v in (existing.get("reserved_max") or {}).items()}
     reserved = dict(old_reserved)
     for m in RESERVE_RE.finditer(text):
-        if len(m.group(2)) > MAX_TOKEN_DIGITS:  # never a number we hand out; int() rejects huge ones
+        if len(m.group(2)) > MAX_TOKEN_DIGITS:  # never issued (see below); int() rejects huge ones
             continue
         prefix, num = _ascii_upper(m.group(1)), int(m.group(2))
         if num > reserved.get(prefix, 0):
@@ -479,6 +479,9 @@ def _scrub_locked(text: str, entities: list[dict], store: MappingStore, sid: str
             continue
         etype = ent["entity_type"]
         counters[etype] = max(counters.get(etype, 0), reserved.get(_ascii_upper(etype), 0)) + 1
+        if counters[etype] >= 10 ** MAX_TOKEN_DIGITS:  # longer numbers are not reserved, so never issue one
+            raise PiiError(f"A {etype} placeholder number in this session is too large; use a new session "
+                           "or remove it from the text")
         token = f"[{etype}_{counters[etype]}]"
         forward[original], reverse_map[token] = token, original
         ent["token"] = token

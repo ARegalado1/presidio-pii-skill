@@ -1363,3 +1363,12 @@ def test_absurdly_long_token_number_does_not_crash(tmp_path):
     eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
     out = scrub(text, eng, STD, store, "n1")["text"]
     assert "Jane Roe" not in out and restore(out, store, "n1")["text"] == text
+
+
+def test_never_allocates_a_token_number_too_long_to_reserve(tmp_path):
+    store = MappingStore(tmp_path / "m")
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
+    text = "[PERSON_" + "9" * 100 + "] [PERSON_1" + "0" * 100 + "] Jane Roe"
+    with pytest.raises(PiiError) as err:
+        scrub(text, eng, STD, store, "n2")
+    assert "Jane Roe" not in str(err.value) and not store.path("n2").exists()

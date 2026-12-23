@@ -63,7 +63,7 @@ Results on our 232 held-out fictional small-business documents, using command-li
 | Access codes | 40.0% | 74.3% |
 | Typical time per document | 0.02 s | 0.37 s |
 
-We wrote this test data ourselves, so treat the numbers as a guide, not a guarantee. High accuracy also hides more ordinary words, and used about 2.7 GB of memory on a long document. Full results and limits are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+We wrote this test data ourselves, so treat the numbers as a guide, not a guarantee. High accuracy also hides more ordinary words, and used about 3 GB of memory on a 10,000-character document. Full results and limits are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Ways to use it
 
