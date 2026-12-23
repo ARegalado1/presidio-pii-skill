@@ -28,7 +28,8 @@ from .config import accuracy_mode, gliner_config, models_dir, validate_gliner
 from .errors import BlockedError, PiiError
 
 ACCURACY_HEADER = "X-Presidio-PII-Accuracy"
-EXTRA_HINT = 'High accuracy needs the optional extra: pip install "presidio-pii[accurate]"'
+EXTRA_HINT = ('High accuracy needs the optional extra: pip install '
+              '"presidio-pii[accurate] @ git+https://github.com/ARegalado1/presidio-pii-skill"')
 DOWNLOAD_HINT = "Run `presidio-pii models download` first."
 
 
