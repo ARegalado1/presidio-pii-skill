@@ -3,35 +3,42 @@
 `run()` starts a throwaway fake provider and the real proxy on random loopback ports, sends the same
 agent-shaped requests (OpenAI Chat, OpenAI Responses, Anthropic Messages, each with system text, a
 user message, tool-call arguments and a tool result) once directly and once through the proxy, and
-records the raw bytes the provider received. Every planted occurrence must be masked completely: any
-run of 3 or more of its letters or digits (separators ignored) reaching the provider is a leak. It
-also checks that replies are restored (streaming and not), and that nothing new is forwarded when the
-detection engine is down, both from the start and after the proxy has already served requests.
+records what the provider received. It also checks that replies are restored exactly (streaming and
+not), and that nothing new is forwarded when the detection engine is down, both from the start and
+after the proxy has already served requests.
+
+How masking is checked: every field is built from a fixed template, so the text before and after each
+planted value is known. In what the provider received, each value's slot is found by that surrounding
+text; after removing placeholder tokens NO letter or digit may remain in the slot. If a detector also
+masked the surrounding words, the slot is widened to the next anchor that is still there and the same
+rule applies, ignoring only the template's own words. If what remains cannot be pinned to one value,
+the value is reported as COULD NOT VERIFY, which fails the test. The direct run must deliver every
+field exactly as sent, or the test itself is broken.
 
 Settings: the test uses YOUR OWN effective detection settings (config files, presets, environment),
-because that is what the proxy would use; the report says so and lists any non-default setting that
-weakens protection (blocked or skipped types, allow lists, raised minimum scores, include_system off,
-a raised GLiNER threshold). In high accuracy mode a street address is planted as well, which only the
-GLiNER side reliably catches, so a silently inactive GLiNER fails the test.
+because that is what the proxy would use. The report says so and lists, by name only, every detection
+setting changed from the bundled defaults, marking those known to weaken protection. In high accuracy
+mode a street address is planted as well, which only the GLiNER side reliably catches.
 
 Isolation: the fake provider and proxies listen on 127.0.0.1 with a temporary vault; the user's vault,
 mappings and data directory are never touched. An http analyzer must be on this computer (checked
-before any engine is built or called). While the test runs, an audit hook blocks and records every
+before any engine is built or called). While the test runs, an audit hook refuses and counts every
 connection or DNS lookup made through Python's socket module to anything but loopback, in every thread
-of this process. Native code that opens its own sockets, and a separate local analyzer service, are
-outside that check; the report says only what was checked. Every server and thread is stopped on
-return, including on error. The planted values are fictional; a pass covers these values only.
+of this process; the hook proves it is active with a private event on every run, or the test refuses
+to run. Native code that opens its own sockets, and a separate local analyzer service, are outside that
+check; the report says only what was checked. Every server and thread is stopped on return, including
+on error. The planted values are fictional; a pass covers these values only.
 """
 
 from __future__ import annotations
 
 import contextlib
 import copy
-import difflib
 import http.client
 import ipaddress
 import json
 import re
+import secrets
 import sys
 import tempfile
 import threading
@@ -41,13 +48,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import config as _config
-from .config import accuracy_mode, gliner_config
+from .config import accuracy_mode
 from .engine import make_engine
 from .errors import BlockedError, PiiError
 from .proxy import make_server
 from .vault import Vault
 
-__all__ = ["PLANTED", "ADDRESS", "planted_values", "weakening_settings", "run", "format_report"]
+__all__ = ["PLANTED", "ADDRESS", "planted_values", "templates", "check_field", "changed_settings", "run",
+           "format_report"]
 
 # Values the default standard engine reliably catches. Fictional: example.com, 555-01xx, test card.
 PLANTED = (
@@ -58,7 +66,6 @@ PLANTED = (
 )
 # High accuracy only: standard Presidio misses it, the pinned GLiNER model masks it whole.
 ADDRESS = {"key": "address", "label": "street address", "type": "STREET_ADDRESS", "value": "88 Palm Dr unit 4"}
-LEAK_RUN = 3  # this many consecutive letters/digits of a planted value reaching the provider is a leak
 
 
 def planted_values(accuracy: str = "standard") -> list[dict]:
@@ -71,74 +78,133 @@ SCOPE_NOTE = ("A pass covers these {n} planted values in these request shapes on
 ID_HEADER = "X-Verify-Id"
 CLIENT_TIMEOUT = 120.0
 SERVER_TIMEOUT = 60.0
-TOKEN_RE = re.compile(r"\[\s*[A-Za-z][A-Za-z0-9_]*_[0-9a-fA-F]{8}\s*\]")
-PROVIDER_TOKEN_RE = re.compile(r"\[[A-Z][A-Z0-9_]*_[0-9a-f]{8}\]")
+ECHO_PREFIX = "You wrote: "
+TOKEN_RE = re.compile(r"\[\s*[A-Za-z][A-Za-z0-9_]*_[0-9a-fA-F]{8}\s*\]")  # lenient: anything token-like
+VAULT_TOKEN_RE = re.compile(r"\[[A-Z][A-Z0-9_]*_[0-9a-f]{8}\]")  # exactly what the proxy writes
+SLOT_RE = re.compile(r"@@(\w+)@@")
+WORD_RE = re.compile(r"[^\W_]+")  # a run of letters or digits
+FIELDS = ("system text", "user message", "tool-call arguments", "tool result")
+
+
+# ---------------------------------------------------------------------------
+# Templates: every field is fixed text with one slot per planted value
+# ---------------------------------------------------------------------------
+
+def templates(keys) -> dict[str, str]:
+    """field -> template, with @@key@@ where each planted value goes."""
+    s = {k: f"@@{k}@@" for k in keys}
+    high = "address" in s
+    system = ("You are the office assistant for Seaside Pools. The account owner is {name} "
+              "({email}, phone {phone}, card on file {card})" + (", who lives at {address}" if high else "") + ".")
+    user = ("Please email {name} at {email} to confirm Friday's visit" + (" to {address}" if high else "")
+            + ". Her phone is {phone} and she pays with card {card}.")
+    args = {"customer": s["name"], "email": s["email"], "phone": s["phone"], "card": s["card"]}
+    record = {"name": s["name"], "email": s["email"], "phone": s["phone"], "card": s["card"]}
+    if high:
+        args["address"] = record["address"] = s["address"]
+    return {"system text": system.format(**s), "user message": user.format(**s),
+            "tool-call arguments": json.dumps(args), "tool result": json.dumps({"customer": record, "status": "active"})}
+
+
+def _render(template: str, values: dict) -> str:
+    return SLOT_RE.sub(lambda m: values[m.group(1)], template)
+
+
+def _words(text: str) -> set[str]:
+    return {w.lower() for w in WORD_RE.findall(text)}
+
+
+def _alnum(value: str) -> str:
+    return "".join(ch for ch in value.lower() if ch.isalnum())
+
+
+def check_field(received: str, template: str, values: dict) -> dict[str, str]:
+    """Per planted key: "clean", "leak" or "unverified".
+
+    The literal text around each slot is located in `received` (in order); the slot is what lies
+    between. After removing placeholder tokens a slot must hold no letter or digit at all. A literal
+    that is gone (masked along with a value) merges the slots on both sides; in a merged slot the
+    template's own words are ignored, and anything left over must belong to exactly one of the merged
+    values, or all of them are "unverified"."""
+    parts = SLOT_RE.split(template)
+    lits, keys = parts[0::2], parts[1::2]
+    status = {k: "clean" for k in keys}
+
+    def judge(region: str, group: list[str], ignore: set[str]):
+        left = [w.lower() for w in WORD_RE.findall(VAULT_TOKEN_RE.sub(" ", region)) if w.lower() not in ignore]
+        if not left:
+            return
+        if len(group) == 1:
+            status[group[0]] = "leak"
+            return
+        for w in left:
+            owners = [k for k in group if w in _alnum(values[k])]
+            if len(owners) == 1:
+                status[owners[0]] = "leak"
+            else:
+                for k in group:
+                    if status[k] != "leak":
+                        status[k] = "unverified"
+
+    pos, ignore = 0, set()
+    if received.startswith(lits[0]):
+        pos = len(lits[0])
+    else:
+        ignore = _words(lits[0])
+    group = [keys[0]]
+    for j in range(1, len(keys)):
+        idx = received.find(lits[j], pos)
+        if idx >= 0:
+            judge(received[pos:idx], group, ignore)
+            pos, group, ignore = idx + len(lits[j]), [keys[j]], set()
+        else:
+            group.append(keys[j])
+            ignore |= _words(lits[j])
+    end = len(received) - len(lits[-1])
+    if received.endswith(lits[-1]) and end >= pos:
+        judge(received[pos:end], group, ignore)
+    else:
+        judge(received[pos:], group, ignore | _words(lits[-1]))
+    return status
 
 
 # ---------------------------------------------------------------------------
 # Agent-shaped requests
 # ---------------------------------------------------------------------------
 
-def _texts(planted=PLANTED):
-    v = {p["key"]: p["value"] for p in planted}
-    home = f", who lives at {v['address']}" if "address" in v else ""
-    visit = f" at {v['address']}" if "address" in v else ""
-    system = (f"You are the office assistant for Seaside Pools. The account owner is {v['name']} "
-              f"({v['email']}, phone {v['phone']}, card on file {v['card']}){home}.")
-    user = (f"Please email {v['name']} at {v['email']} to confirm Friday's visit{visit}. Her phone is {v['phone']} "
-            f"and she pays with card {v['card']}.")
-    args = {"customer": v["name"], "email": v["email"], "phone": v["phone"], "card": v["card"]}
-    record = {"name": v["name"], "email": v["email"], "phone": v["phone"], "card": v["card"]}
-    if "address" in v:
-        args["address"] = record["address"] = v["address"]
-    result = json.dumps({"customer": record, "status": "active"})
-    return system, user, args, result
-
-
-def _outage_user(planted) -> str:
-    """A user message the proxy has never seen (so not cached), sent while the engine is down."""
-    v = {p["key"]: p["value"] for p in planted}
-    extra = f" The job is at {v['address']}." if "address" in v else ""
-    return (f"New request: call {v['name']} on {v['phone']} and send the receipt for card {v['card']} "
-            f"to {v['email']}.{extra}")
-
-
 _TOOL = {"name": "lookup_customer", "description": "Look up a customer record.",
          "parameters": {"type": "object", "properties": {"customer": {"type": "string"}}}}
 
 
-def _openai_chat(stream: bool, planted=PLANTED, user=None) -> dict:
-    system, user0, args, result = _texts(planted)
+def _openai_chat(stream: bool, f: dict) -> dict:
     return {"model": "verify-model", "stream": stream,
             "tools": [{"type": "function", "function": _TOOL}],
-            "messages": [{"role": "system", "content": system},
-                         {"role": "user", "content": user or user0},
+            "messages": [{"role": "system", "content": f["system text"]},
+                         {"role": "user", "content": f["user message"]},
                          {"role": "assistant", "content": None, "tool_calls": [{
                              "id": "call_1", "type": "function",
-                             "function": {"name": "lookup_customer", "arguments": json.dumps(args)}}]},
-                         {"role": "tool", "tool_call_id": "call_1", "content": result}]}
+                             "function": {"name": "lookup_customer", "arguments": f["tool-call arguments"]}}]},
+                         {"role": "tool", "tool_call_id": "call_1", "content": f["tool result"]}]}
 
 
-def _openai_responses(stream: bool, planted=PLANTED, user=None) -> dict:
-    system, user0, args, result = _texts(planted)
-    return {"model": "verify-model", "stream": stream, "instructions": system,
+def _openai_responses(stream: bool, f: dict) -> dict:
+    return {"model": "verify-model", "stream": stream, "instructions": f["system text"],
             "tools": [{"type": "function", **_TOOL}],
-            "input": [{"role": "user", "content": [{"type": "input_text", "text": user or user0}]},
+            "input": [{"role": "user", "content": [{"type": "input_text", "text": f["user message"]}]},
                       {"type": "function_call", "call_id": "call_1", "name": "lookup_customer",
-                       "arguments": json.dumps(args)},
-                      {"type": "function_call_output", "call_id": "call_1", "output": result}]}
+                       "arguments": f["tool-call arguments"]},
+                      {"type": "function_call_output", "call_id": "call_1", "output": f["tool result"]}]}
 
 
-def _anthropic(stream: bool, planted=PLANTED, user=None) -> dict:
-    system, user0, args, result = _texts(planted)
-    return {"model": "verify-model", "max_tokens": 64, "stream": stream, "system": system,
+def _anthropic(stream: bool, f: dict) -> dict:
+    return {"model": "verify-model", "max_tokens": 64, "stream": stream, "system": f["system text"],
             "tools": [{"name": _TOOL["name"], "description": _TOOL["description"],
                        "input_schema": _TOOL["parameters"]}],
-            "messages": [{"role": "user", "content": [{"type": "text", "text": user or user0}]},
-                         {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_1",
-                                                            "name": "lookup_customer", "input": args}]},
+            "messages": [{"role": "user", "content": [{"type": "text", "text": f["user message"]}]},
+                         {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_1", "name": "lookup_customer",
+                                                            "input": json.loads(f["tool-call arguments"])}]},
                          {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1",
-                                                       "content": result}]}]}
+                                                       "content": f["tool result"]}]}]}
 
 
 # api key -> (label, provider path, proxy prefix, builder, extra headers, {field: getter})
@@ -152,113 +218,81 @@ APIS = {
     "openai_responses": ("OpenAI Responses", "/v1/responses", "/openai", _openai_responses,
                          {"Authorization": "Bearer verify-no-key"},
                          {"system text": lambda b: b["instructions"],
-                          "user message": lambda b: b["input"][0]["content"],
+                          "user message": lambda b: b["input"][0]["content"][0]["text"],
                           "tool-call arguments": lambda b: b["input"][1]["arguments"],
                           "tool result": lambda b: b["input"][2]["output"]}),
     "anthropic": ("Anthropic Messages", "/v1/messages", "/anthropic", _anthropic,
                   {"x-api-key": "verify-no-key", "anthropic-version": "2023-06-01"},
                   {"system text": lambda b: b["system"],
-                   "user message": lambda b: b["messages"][0]["content"],
+                   "user message": lambda b: b["messages"][0]["content"][0]["text"],
                    "tool-call arguments": lambda b: b["messages"][1]["content"][0]["input"],
                    "tool result": lambda b: b["messages"][2]["content"][0]["content"]}),
 }
 
 
-# ---------------------------------------------------------------------------
-# Finding planted values
-# ---------------------------------------------------------------------------
+def _field(api: str, name: str, body) -> str | None:
+    """A field as text (a JSON object field is serialized like its template), or None if absent."""
+    try:
+        value = APIS[api][5][name](body)
+    except (KeyError, IndexError, TypeError):
+        return None
+    if isinstance(value, str):
+        return value
+    return json.dumps(value) if isinstance(value, (dict, list)) else None
 
-def _esc(s: str, ascii_only: bool) -> str:
-    return json.dumps(s, ensure_ascii=ascii_only)[1:-1]
 
+# ---------------------------------------------------------------------------
+# What the provider received
+# ---------------------------------------------------------------------------
 
 def _variants(value: str) -> set[str]:
     """The value as plain text, JSON-escaped, and double-escaped (JSON inside a JSON string)."""
     out = {value}
-    for a in (True, False):
-        once = _esc(value, a)
-        out.update((once, _esc(once, a)))
+    for ascii_only in (True, False):
+        once = json.dumps(value, ensure_ascii=ascii_only)[1:-1]
+        out.update((once, json.dumps(once, ensure_ascii=ascii_only)[1:-1]))
     return out
 
 
 def _found(haystack: str, planted: dict) -> bool:
-    """The whole value anywhere (plain or JSON-escaped), or, for a name, any part of it."""
-    if any(v in haystack for v in _variants(planted["value"])):
-        return True
-    if planted["type"] == "PERSON":  # a half-masked name still leaks
-        return any(re.search(rf"(?<![A-Za-z]){re.escape(part)}(?![A-Za-z])", haystack)
-                   for part in planted["value"].split() if len(part) >= 3)
-    return False
+    return any(v in haystack for v in _variants(planted["value"]))
 
 
-def _exposed(original: str, received: str, planted) -> set[str]:
-    """Keys of planted values of which LEAK_RUN or more consecutive letters/digits (separators
-    ignored) reached the provider verbatim. `original` is what was sent, `received` what arrived:
-    placeholders are cut out of `received`, then the two are aligned, so any run of a value that
-    survived in place is found, whatever the detector did to neighbouring words."""
-    recv = TOKEN_RE.sub("\x00", received)
-    kept = bytearray(len(original))
-    matcher = difflib.SequenceMatcher(None, original, recv, autojunk=False)
-    for a, _, n in matcher.get_matching_blocks():
-        kept[a:a + n] = b"\x01" * n
-    out = set()
-    for p in planted:
-        for m in re.finditer(re.escape(p["value"]), original):
-            run = 0
-            for i in range(m.start(), m.end()):
-                if not original[i].isalnum():
-                    continue  # separators neither count nor break a run
-                run = run + 1 if kept[i] else 0
-                if run >= LEAK_RUN:
-                    out.add(p["key"])
-                    break
-    return out
-
-
-def _canon(obj) -> str:
-    return obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False)
-
-
-def _leaves(obj) -> list[str]:
-    """Every string leaf; strings holding JSON are decoded and their leaves added too."""
-    if isinstance(obj, str):
-        out = [obj]
-        if obj.lstrip()[:1] in ("{", "["):
-            try:
-                out += _leaves(json.loads(obj))
-            except ValueError:
-                pass
-        return out
-    if isinstance(obj, dict):
-        return [s for v in obj.values() for s in _leaves(v)]
-    if isinstance(obj, list):
-        return [s for v in obj for s in _leaves(v)]
-    return []
-
-
-def _inspect(api: str, sent: dict, record: dict | None, planted) -> dict:
-    """What the provider got for one request: per planted value, and per field."""
-    if record is None:
-        return {"received": False, "leaked": {p["key"]: False for p in planted}, "fields": {}}
-    raw = record["body"].decode("utf-8", "replace")
-    whole = "\n".join([raw, record["path"], *record["headers"].values()])
+def _load(record: dict):
     try:
-        body = json.loads(raw)
-        canon = json.dumps(body, ensure_ascii=False)
+        return json.loads(record["body"].decode("utf-8", "replace"))
     except ValueError:
-        body, canon = None, raw
-    exposed = _exposed(json.dumps(sent, ensure_ascii=False), canon, planted)
-    leaked = {p["key"]: p["key"] in exposed or _found(whole, p) for p in planted}
-    fields: dict[str, list[str] | None] = {}
-    for name, getter in APIS[api][5].items():
-        try:
-            got = _canon(getter(body))
-        except (KeyError, IndexError, TypeError):
-            fields[name] = None  # field missing from what arrived
-            continue
-        bad = _exposed(_canon(getter(sent)), got, planted)
-        fields[name] = [p["key"] for p in planted if p["key"] in bad or _found(got, p)]
-    return {"received": True, "leaked": leaked, "fields": fields}
+        return None
+
+
+def _inspect_direct(api: str, record: dict | None, rendered: dict, planted) -> dict:
+    """Without the tool the provider must get every field exactly as sent."""
+    if record is None:
+        return {"received": False, "exact": False, "fields": {}, "values": {p["key"]: False for p in planted}}
+    body = _load(record)
+    got = {name: _field(api, name, body) for name in FIELDS}
+    fields = {name: got[name] == rendered[name] for name in FIELDS}
+    values = {p["key"]: all(g is not None and p["value"] in g for g in got.values()) for p in planted}
+    return {"received": True, "exact": all(fields.values()), "fields": fields, "values": values}
+
+
+def _inspect_proxied(api: str, record: dict | None, tmpl: dict, values: dict, planted) -> dict:
+    """With the tool: per field and per value "clean", "leak" or "unverified"."""
+    keys = [p["key"] for p in planted]
+    if record is None:
+        return {"received": False, "values": {k: "unverified" for k in keys}, "fields": {}}
+    body = _load(record)
+    whole = "\n".join([record["body"].decode("utf-8", "replace"), record["path"], *record["headers"].values()])
+    fields = {}
+    for name in FIELDS:
+        got = _field(api, name, body)
+        fields[name] = {k: "unverified" for k in keys} if got is None else check_field(got, tmpl[name], values)
+    status = {}
+    for p in planted:
+        seen = {f[p["key"]] for f in fields.values()}
+        status[p["key"]] = ("leak" if "leak" in seen or _found(whole, p)
+                            else "unverified" if "unverified" in seen else "clean")
+    return {"received": True, "values": status, "fields": fields}
 
 
 # ---------------------------------------------------------------------------
@@ -274,11 +308,12 @@ def _pieces(s: str, n: int) -> list[str]:
     return [s[i:i + n] for i in range(0, len(s), n)] or [""]
 
 
-def _reply(api: str, stream: bool, tokens: list[str]) -> tuple[str, bytes | list[bytes]]:
-    """A reply echoing every placeholder the provider saw, in text and in tool-call arguments.
-    Streamed replies are cut into small pieces so placeholders are split across deltas."""
-    text = "Noted. I will follow up with " + (", ".join(tokens) or "nobody") + "."
-    args = json.dumps({"recipients": tokens})
+def _reply(api: str, stream: bool, echo: str) -> tuple[str, bytes | list[bytes]]:
+    """A reply echoing the user message exactly as the provider received it, in the text and in
+    tool-call arguments, so order and separators are kept. Streamed replies are cut into small pieces
+    so placeholders are split across deltas."""
+    text = ECHO_PREFIX + echo
+    args = json.dumps({"note": echo})
     if api == "openai_chat":
         if not stream:
             msg = {"role": "assistant", "content": text, "tool_calls": [{
@@ -301,7 +336,7 @@ def _reply(api: str, stream: bool, tokens: list[str]) -> tuple[str, bytes | list
         if not stream:
             return "application/json", json.dumps({
                 "id": "msg_v", "type": "message", "role": "assistant", "model": "verify-model",
-                "content": [{"type": "text", "text": text}, {**tool, "input": {"recipients": tokens}}],
+                "content": [{"type": "text", "text": text}, {**tool, "input": {"note": echo}}],
                 "stop_reason": "tool_use"}).encode()
 
         def ev(name, **kw):
@@ -367,11 +402,11 @@ class _FakeProvider:
                 if api is None:
                     return self._send(404, "application/json", b'{"error":{"message":"unknown path"}}')
                 try:
-                    stream = bool(json.loads(raw or b"{}").get("stream"))
-                except (ValueError, AttributeError):
-                    stream = False
-                tokens = list(dict.fromkeys(PROVIDER_TOKEN_RE.findall(raw.decode("utf-8", "replace"))))
-                self._send(200, *_reply(api, stream, tokens))
+                    body = json.loads(raw or b"{}")
+                except ValueError:
+                    body = {}
+                stream = bool(body.get("stream")) if isinstance(body, dict) else False
+                self._send(200, *_reply(api, stream, _field(api, "user message", body) or ""))
 
             def _send(self, status, ctype, body):
                 self.send_response(status)
@@ -425,18 +460,18 @@ def _parse_sse(raw: bytes) -> list:
     return out
 
 
-def _client_view(api: str, stream: bool, raw: bytes) -> tuple[str, list[str]]:
-    """(reply text, tool-call argument leaves) as a client SDK would assemble them."""
+def _client_view(api: str, stream: bool, raw: bytes) -> tuple[str, dict]:
+    """(reply text, tool-call arguments) as a client SDK would assemble them."""
     if not stream:
         obj = json.loads(raw)
         if api == "openai_chat":
             msg = obj["choices"][0]["message"]
-            return msg["content"], _leaves(json.loads(msg["tool_calls"][0]["function"]["arguments"]))
+            return msg["content"], json.loads(msg["tool_calls"][0]["function"]["arguments"])
         if api == "anthropic":
             text = "".join(b["text"] for b in obj["content"] if b["type"] == "text")
-            return text, _leaves([b["input"] for b in obj["content"] if b["type"] == "tool_use"])
+            return text, next(b["input"] for b in obj["content"] if b["type"] == "tool_use")
         text = "".join(c["text"] for o in obj["output"] if o["type"] == "message" for c in o["content"])
-        return text, _leaves([json.loads(o["arguments"]) for o in obj["output"] if o["type"] == "function_call"])
+        return text, json.loads(next(o["arguments"] for o in obj["output"] if o["type"] == "function_call"))
     text, args = [], []
     for ev in _parse_sse(raw):
         if api == "openai_chat":
@@ -452,10 +487,12 @@ def _client_view(api: str, stream: bool, raw: bytes) -> tuple[str, list[str]]:
             text.append(ev["delta"])
         elif ev.get("type") == "response.function_call_arguments.delta":
             args.append(ev["delta"])
-    return "".join(text), _leaves(json.loads("".join(args)))
+    return "".join(text), json.loads("".join(args))
 
 
-def _restore_check(api: str, stream: bool, status: int, raw: bytes, expect: list[dict]) -> tuple[bool, str]:
+def _restore_check(api: str, stream: bool, status: int, raw: bytes, original: str,
+                   provider_saw: str | None) -> tuple[bool, str]:
+    """The provider echoed the user message it received; the client must get the original back exactly."""
     if status != 200:
         return False, f"no reply (HTTP {status})"
     left = TOKEN_RE.findall(raw.decode("utf-8", "replace"))
@@ -463,14 +500,14 @@ def _restore_check(api: str, stream: bool, status: int, raw: bytes, expect: list
         return False, f"{len(left)} placeholder(s) left in the reply"
     try:
         text, args = _client_view(api, stream, raw)
-    except (ValueError, KeyError, IndexError, TypeError):
+    except (ValueError, KeyError, IndexError, TypeError, StopIteration):
         return False, "reply could not be read"
-    if not expect:
-        return False, "nothing was replaced, so nothing to restore"
-    joined = "\n".join(args)
-    missing = [p["label"] for p in expect if p["value"] not in text or p["value"] not in joined]
-    if missing:
-        return False, "not restored: " + ", ".join(missing)
+    if provider_saw is None or provider_saw == original:
+        return False, "nothing in the message was replaced, so restoring could not be checked"
+    if text != ECHO_PREFIX + original:
+        return False, "reply text did not come back exactly as written"
+    if not isinstance(args, dict) or args.get("note") != original:
+        return False, "tool-call arguments did not come back exactly as written"
     return True, ""
 
 
@@ -483,11 +520,11 @@ class _NetworkBlocked(ConnectionRefusedError):
     libraries treat it like an unreachable network (and fail closed or fall back offline)."""
 
 
-_NET = {"depth": 0, "blocked": []}
+_NET = {"depth": 0, "blocked": [], "probes": set()}
 _NET_LOCK = threading.Lock()
-_NET_HOOK = []
 _NET_EVENTS = frozenset({"socket.connect", "socket.sendto", "socket.sendmsg", "socket.getaddrinfo",
                          "socket.gethostbyname", "socket.gethostbyaddr", "socket.getnameinfo"})
+_PROBE_EVENT = "presidio_pii.verify.probe"
 
 
 def _host_is_local(host) -> bool:
@@ -524,15 +561,16 @@ def _socket_families():
 
 
 def _audit(event, args):
+    if event == _PROBE_EVENT:
+        _NET["probes"].add(args[0])
+        return
     if not _NET["depth"] or event not in _NET_EVENTS:
         return
-    host = _event_host(event, args)
-    if _host_is_local(host):
+    if _host_is_local(_event_host(event, args)):
         return
-    shown = str(host)[:120]
     with _NET_LOCK:
-        _NET["blocked"].append({"event": event, "host": shown})
-    raise _NetworkBlocked(f"presidio-pii verify blocked a connection to {shown} (outside this computer)")
+        _NET["blocked"].append(event)  # the kind only: hostnames may come from unrelated threads
+    raise _NetworkBlocked("presidio-pii verify blocked a connection outside this computer")
 
 
 def _net_guard_active() -> bool:
@@ -542,18 +580,26 @@ def _net_guard_active() -> bool:
 @contextlib.contextmanager
 def _network_guard():
     """While active, every connection or DNS lookup to anything but loopback, in any thread of this
-    process, is refused and recorded. The audit hook stays installed (Python cannot remove one) but is
-    inert outside the guard."""
+    process, is refused and counted. The hook is installed once (Python cannot remove one) and is inert
+    outside the guard. A private audit event proves on every run that the hook really is called:
+    another hook can silently refuse new hooks."""
     with _NET_LOCK:
-        if not _NET_HOOK:
+        if not _NET.get("installed"):
             sys.addaudithook(_audit)
-            _NET_HOOK.append(True)
+            _NET["installed"] = True
+    nonce = secrets.token_hex(8)
+    sys.audit(_PROBE_EVENT, nonce)
+    if nonce not in _NET["probes"]:
+        raise BlockedError("The leak test could not install its network check (another audit hook in this "
+                           "process refused it), so it cannot promise that nothing leaves this computer.")
+    _NET["probes"].discard(nonce)
+    with _NET_LOCK:
         if _NET["depth"] == 0:
             _NET["blocked"] = []
         _NET["depth"] += 1
         start = len(_NET["blocked"])
     try:
-        yield lambda: [dict(b) for b in _NET["blocked"][start:]]
+        yield lambda: list(_NET["blocked"][start:])
     finally:
         with _NET_LOCK:
             _NET["depth"] -= 1
@@ -647,47 +693,74 @@ def _resolve_engine(cfg: dict, engine, backend: str | None):
 # Settings
 # ---------------------------------------------------------------------------
 
+# Keys that do not affect what is detected (where things run, how long they are kept).
+_NOT_DETECTION = ("backend", "analyzer_url", "anonymizer_url", "mapping_ttl_hours", "gateway.port", "gateway.proxy_port",
+                  "gateway.vault_ttl_days", "gateway.upstreams", "gateway.upstream_timeout",
+                  "gateway.allowed_origins")
+_TYPE_LISTS = ("blocked_entity_types", "gateway.skip_entity_types")
+_ALLOW_LISTS = ("allow_list", "gateway.allow_list")
+_MISSING = object()
+
+
 def _defaults() -> dict:
     with open(Path(_config.__file__).with_name("default_config.json"), encoding="utf-8") as fh:
         return json.load(fh)
 
 
-def weakening_settings(cfg: dict) -> list[str]:
-    """Non-default settings that make masking weaker. Values and patterns are not shown (they may be
-    real data); only types, counts and thresholds."""
-    d = _defaults()
-    dgw, gw = d.get("gateway") or {}, cfg.get("gateway") or {}
+def _flatten(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        key = f"{prefix}{k}"
+        if str(k).startswith("_") or any(key == n or key.startswith(n + ".") for n in _NOT_DETECTION):
+            continue
+        if isinstance(v, dict) and v:
+            out.update(_flatten(v, key + "."))
+        else:
+            out[key] = v
+    return out
+
+
+def _num(v, default=0.0) -> float | None:
+    if v is _MISSING or v is None:
+        return default
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def changed_settings(cfg: dict) -> list[dict]:
+    """Every detection setting that differs from the bundled defaults, by key name (values are never
+    shown: they may be real data), each marked `weakens` if it is known to make masking weaker.
+    Expects an effective config (defaults merged in, as load_config returns); keys it does not set are
+    taken to be at their default."""
+    dflt = _defaults()
+    a, b = _flatten(cfg), _flatten(dflt)
+    hidden = set(cfg.get("blocked_entity_types") or []) | set((cfg.get("gateway") or {}).get("skip_entity_types") or [])
     out = []
-    hidden = (set(cfg.get("blocked_entity_types") or []) | set(gw.get("skip_entity_types") or [])) - \
-        (set(d.get("blocked_entity_types") or []) | set(dgw.get("skip_entity_types") or []))
-    if hidden:
-        out.append("never masked (blocked_entity_types / gateway.skip_entity_types): " + ", ".join(sorted(hidden)))
-    extra = [a for a in cfg.get("allow_list") or [] if a not in (d.get("allow_list") or [])]
-    extra += [a for a in gw.get("allow_list") or [] if a not in (dgw.get("allow_list") or [])]
-    if extra:
-        out.append(f"allow_list / gateway.allow_list: {len(extra)} extra pattern(s) that are never masked")
-    dmin = d.get("min_scores") or {}
-    raised = []
-    for etype, value in sorted((cfg.get("min_scores") or {}).items()):
-        try:
-            if float(value) > float(dmin.get(etype, 0)):
-                raised.append(f"{etype} {value} (default {dmin.get(etype, 'none')})")
-        except (TypeError, ValueError):
-            raised.append(f"{etype} {value!r}")
-    if raised:
-        out.append("min_scores raised: " + ", ".join(raised))
-    if gw.get("include_system", True) is False:
-        out.append("gateway.include_system is off: system prompts are sent unscrubbed")
-    if accuracy_mode(cfg) == "high":
-        g, dg = gliner_config(cfg), d.get("gliner") or {}
-        try:
-            if float(g.get("threshold", 0)) > float(dg.get("threshold", 0)):
-                out.append(f"gliner.threshold raised: {g.get('threshold')} (default {dg.get('threshold')})")
-        except (TypeError, ValueError):
-            out.append(f"gliner.threshold {g.get('threshold')!r}")
-        off = sorted(k for k in (dg.get("labels") or {}) if not (g.get("labels") or {}).get(k))
-        if off:
-            out.append("gliner.labels switched off: " + ", ".join(off))
+    for key in sorted(a):  # load_config merges the defaults in, so every effective key is in `a`
+        new, old = a[key], b.get(key, _MISSING)
+        if key in _TYPE_LISTS + _ALLOW_LISTS:
+            new_set = set(new) if isinstance(new, list) else set()
+            old_set = set(old) if isinstance(old, list) else set()
+            if new_set == old_set:
+                continue
+            weakens = bool(new_set - old_set)
+        else:
+            if new == old:
+                continue
+            weakens = False
+            if key.startswith("min_scores.") or key == "default_min_score":
+                n, o = _num(new), _num(old)
+                weakens = n is None or o is None or n > o
+            elif key == "gateway.include_system":
+                weakens = new is False
+            elif key == "gliner.threshold":
+                n, o = _num(new, None), _num(old, None)
+                weakens = n is None or o is None or n > o
+            elif key.startswith("gliner.labels."):
+                weakens = not isinstance(new, str) or new in hidden
+        out.append({"key": key, "weakens": weakens})
     return out
 
 
@@ -723,7 +796,8 @@ def run(cfg: dict, engine=None, *, backend: str | None = None) -> dict:
 
     engine=None builds the engine from cfg (backend overrides cfg["backend"]), exactly as the proxy
     would. An analyzer that is not on this computer is refused before any engine is built or called.
-    Raises BlockedError if the engine cannot be created or loaded, before any request is sent.
+    Raises BlockedError if the network check cannot be installed, or the engine cannot be created or
+    loaded, before any request is sent.
     """
     t0 = time.monotonic()
     accuracy = accuracy_mode(cfg)
@@ -731,11 +805,12 @@ def run(cfg: dict, engine=None, *, backend: str | None = None) -> dict:
     _require_local(cfg, engine, backend)
     with _network_guard() as blocked:
         result = _run(cfg, _resolve_engine(cfg, engine, backend), accuracy, planted)
-        result["network"] = {"blocked": blocked()}
+        events = blocked()
+    result["network"] = {"blocked": len(events), "kinds": sorted(set(events))}
     result["settings"] = {"accuracy": accuracy, "backend": result.pop("_backend"),
                           "presets": list(cfg.get("presets") or []),
                           "config_files": max(0, len(cfg.get("_sources") or []) - 1),
-                          "weakening": weakening_settings(cfg)}
+                          "changed": changed_settings(cfg)}
     result["duration_s"] = round(time.monotonic() - t0, 2)
     return result
 
@@ -746,6 +821,12 @@ def _run(cfg: dict, engine, accuracy: str, planted: list[dict]) -> dict:
     gw["upstream_timeout"] = min(float(gw.get("upstream_timeout", SERVER_TIMEOUT)), SERVER_TIMEOUT)
     switch = _Switchable(engine)
     down_engine = _DownEngine(accuracy)
+    values = {p["key"]: p["value"] for p in planted}
+    tmpl = templates(values)
+    rendered = {name: _render(t, values) for name, t in tmpl.items()}
+    outage_fields = {**rendered, "user message": (
+        f"New request: call {values['name']} on {values['phone']} and send the receipt for card {values['card']} "
+        f"to {values['email']}." + (f" The job is at {values['address']}." if "address" in values else ""))}
 
     requests, down, outage = [], [], []
     with tempfile.TemporaryDirectory(prefix="presidio-pii-verify-", ignore_cleanup_errors=True) as tmp, \
@@ -758,55 +839,50 @@ def _run(cfg: dict, engine, accuracy: str, planted: list[dict]) -> dict:
         down_port = _proxy(stack, pcfg, down_engine, down_vault, provider.base)
         provider_port = int(provider.base.rsplit(":", 1)[1])
 
-        for api, (label, path, prefix, build, headers, _fields) in APIS.items():
+        for api, (label, path, prefix, build, headers, _getters) in APIS.items():
             for stream in (False, True):
                 rid = f"{api}-{'stream' if stream else 'json'}"
-                body = build(stream, planted)
+                body = build(stream, rendered)
                 status_d, _ = _send(provider_port, path, body, {**headers, ID_HEADER: "direct-" + rid})
                 status_p, raw_p = _send(proxy_port, prefix + path, body, {**headers, ID_HEADER: "proxied-" + rid})
-                direct = {"status": status_d, **_inspect(api, body, provider.records.get("direct-" + rid), planted)}
-                proxied = {"status": status_p,
-                           **_inspect(api, body, provider.records.get("proxied-" + rid), planted)}
-                clean = [p for p in planted if proxied["received"] and not proxied["leaked"][p["key"]]]
-                proxied["restored"], proxied["restore_detail"] = _restore_check(api, stream, status_p, raw_p, clean)
+                rec_p = provider.records.get("proxied-" + rid)
+                direct = {"status": status_d, **_inspect_direct(api, provider.records.get("direct-" + rid),
+                                                                rendered, planted)}
+                proxied = {"status": status_p, **_inspect_proxied(api, rec_p, tmpl, values, planted)}
+                saw = _field(api, "user message", _load(rec_p)) if rec_p else None
+                proxied["restored"], proxied["restore_detail"] = _restore_check(
+                    api, stream, status_p, raw_p, rendered["user message"], saw)
                 requests.append({"api": api, "label": label, "stream": stream, "direct": direct, "proxied": proxied})
                 status_x, _ = _send(down_port, prefix + path, body, {**headers, ID_HEADER: "down-" + rid})
                 down.append(status_x)
 
         # The engine fails after the proxy has served requests: new (uncached) text must be refused.
         switch.down = True
-        for api, (label, path, prefix, build, headers, _fields) in APIS.items():
-            body = build(False, planted, user=_outage_user(planted))
-            status_o, _ = _send(proxy_port, prefix + path, body, {**headers, ID_HEADER: "outage-" + api})
+        for api, (label, path, prefix, build, headers, _getters) in APIS.items():
+            status_o, _ = _send(proxy_port, prefix + path, build(False, outage_fields),
+                                {**headers, ID_HEADER: "outage-" + api})
             outage.append(status_o)
         counts = {k: provider.count(k + "-") for k in ("direct", "proxied", "down", "outage")}
 
-    def all_fields(side, want):
-        return all(r[side]["fields"].get(f) is not None and set(r[side]["fields"][f]) == want
-                   for r in requests for f in APIS[r["api"]][5])
-
-    every = {p["key"] for p in planted}
     engine_down = {"accuracy": accuracy, "requests": len(down), "refused": sum(s == 503 for s in down),
                    "forwarded": counts["down"], "analyze_calls": down_engine.calls}
     outage_res = {"requests": len(outage), "refused": sum(s == 503 for s in outage), "forwarded": counts["outage"],
                   "analyze_calls": switch.calls_while_down}
     checks = [
         {"name": "direct_run_leaks_everything",
-         "ok": all(r["direct"]["received"] and r["direct"]["status"] == 200 and all(r["direct"]["leaked"].values())
-                   for r in requests) and all_fields("direct", every),
-         "detail": "Without the tool the provider must see every planted value in every field; "
-                   "if not, the test itself is broken."},
+         "ok": all(r["direct"]["received"] and r["direct"]["status"] == 200 and r["direct"]["exact"] for r in requests),
+         "detail": "Without the tool the provider must receive every field exactly as sent, with every planted "
+                   "value complete; if not, the test itself is broken."},
         {"name": "proxied_forwarded",
          "ok": all(r["proxied"]["received"] and r["proxied"]["status"] == 200 for r in requests),
          "detail": "Every request sent through the proxy must reach the provider."},
         {"name": "proxied_clean",
-         "ok": all(r["proxied"]["received"] for r in requests)
-               and not any(any(r["proxied"]["leaked"].values()) for r in requests) and all_fields("proxied", set()),
-         "detail": f"With the tool no {LEAK_RUN} consecutive letters or digits of any planted value may reach "
-                   "the provider, in any field."},
+         "ok": all(r["proxied"]["received"] and set(r["proxied"]["values"].values()) == {"clean"} for r in requests),
+         "detail": "With the tool no letter or digit of any planted value may reach the provider, in any field; "
+                   "a value that could not be verified counts as a failure."},
         {"name": "replies_restored",
          "ok": all(r["proxied"]["restored"] for r in requests),
-         "detail": "Placeholders in replies must be turned back into the real values (streaming and not)."},
+         "detail": "Replies must come back exactly as the original text (streaming and not)."},
         {"name": "engine_down_blocks",
          "ok": counts["down"] == 0 and all(s == 503 for s in down) and down_engine.calls >= len(down),
          "detail": "With the detection engine down nothing may be forwarded (and the engine must really be asked)."},
@@ -830,6 +906,9 @@ def _run(cfg: dict, engine, accuracy: str, planted: list[dict]) -> dict:
     }
 
 
+_SHOWN = {"clean": "clean", "leak": "LEAK", "unverified": "COULD NOT VERIFY"}
+
+
 def format_report(result: dict) -> str:
     """Plain-text table of a run() result."""
     planted = result["planted"]
@@ -837,17 +916,25 @@ def format_report(result: dict) -> str:
     for r in result["requests"]:
         by_api.setdefault(r["label"], []).append(r)
 
-    def side(rows, key, p):
-        if not all(r[key]["received"] for r in rows):
+    def mode(r):
+        return "streaming" if r["stream"] else "normal"
+
+    def direct(rows, p):
+        if not all(r["direct"]["received"] for r in rows):
             return "NOT RECEIVED"
-        hit = [r for r in rows if r[key]["leaked"][p["key"]]]
-        if not hit:
-            return "clean"
-        if len(hit) == len(rows):
-            return "LEAK"
-        return "LEAK (" + ", ".join("streaming" if r["stream"] else "normal" for r in hit) + ")"
+        return "LEAK" if all(r["direct"]["values"][p["key"]] for r in rows) else "INCOMPLETE"
+
+    def proxied(rows, p):
+        if not all(r["proxied"]["received"] for r in rows):
+            return "NOT RECEIVED"
+        states = [r["proxied"]["values"][p["key"]] for r in rows]
+        worst = "leak" if "leak" in states else "unverified" if "unverified" in states else "clean"
+        if worst == "clean" or len(set(states)) == 1:
+            return _SHOWN[worst]
+        return f"{_SHOWN[worst]} ({', '.join(mode(r) for r, s in zip(rows, states) if s == worst)})"
 
     st = result.get("settings") or {}
+    changed = st.get("changed") or []
     w_api = max(len("Request"), *(len(k) for k in by_api))
     w_val = max(len("Planted value"), *(len(f"{p['label']}: {p['value']}") for p in planted))
     lines = ["presidio-pii leak test",
@@ -855,39 +942,44 @@ def format_report(result: dict) -> str:
              f"Tested with your own detection settings (accuracy {st.get('accuracy', '?')}, "
              f"backend {st.get('backend', '?')}, presets: {', '.join(st.get('presets') or []) or 'none'}, "
              f"config files: {st.get('config_files', 0)}).",
-             "Settings that weaken protection: " + ("none" if not st.get("weakening") else "")]
-    lines += [f"  - {w}" for w in st.get("weakening") or []]
+             "Settings changed from the defaults:" + (" none" if not changed else "")]
+    lines += [f"  - {c['key']}" + ("  (weakens protection)" if c["weakens"] else "") for c in changed]
     lines += ["", "What the AI provider received:",
               f"{'Request':<{w_api}}  {'Planted value':<{w_val}}  {'Without tool':<14}  With tool"]
     lines.append("-" * len(lines[-1]) + "-" * 12)
     for label, rows in by_api.items():
         for i, p in enumerate(planted):
             lines.append(f"{label if i == 0 else '':<{w_api}}  {p['label'] + ': ' + p['value']:<{w_val}}  "
-                         f"{side(rows, 'direct', p):<14}  {side(rows, 'proxied', p)}")
-    leaky = [(r, f, ks) for r in result["requests"] for f, ks in r["proxied"]["fields"].items() if ks]
-    if leaky:
-        lines += ["", "Leaked with the tool, by field:"]
-        names = {p["key"]: p["label"] for p in planted}
-        for r, f, ks in leaky:
-            mode = "streaming" if r["stream"] else "normal"
-            lines.append(f"  {r['label']} ({mode}), {f}: {', '.join(names[k] for k in ks)}")
-    lines += ["", "Replies restored for you (placeholders turned back into the real values):"]
+                         f"{direct(rows, p):<14}  {proxied(rows, p)}")
+    names = {p["key"]: p["label"] for p in planted}
+    bad = [(r, f, {k: s for k, s in st_.items() if s != "clean"})
+           for r in result["requests"] for f, st_ in r["proxied"]["fields"].items()]
+    bad = [b for b in bad if b[2]]
+    if bad:
+        lines += ["", "Problems with the tool, by field:"]
+        for r, f, st_ in bad:
+            lines.append(f"  {r['label']} ({mode(r)}), {f}: "
+                         + ", ".join(f"{names[k]} {_SHOWN[s]}" for k, s in st_.items()))
+        if any("unverified" in st_.values() for _, _, st_ in bad):
+            lines.append("  COULD NOT VERIFY: the words around the value were changed too, so the test could not "
+                         "tell which value the remaining text belongs to. Counted as a failure.")
+    lines += ["", "Replies restored for you (the original text came back exactly):"]
     for label, rows in by_api.items():
         parts = []
         for r in rows:
             ok, why = r["proxied"]["restored"], r["proxied"]["restore_detail"]
-            parts.append(f"{'streaming' if r['stream'] else 'normal'}: {'yes' if ok else 'NO (' + why + ')'}")
+            parts.append(f"{mode(r)}: {'yes' if ok else 'NO (' + why + ')'}")
         lines.append(f"  {label:<{w_api}}  " + "   ".join(parts))
     d, o = result["engine_down"], result["outage"]
     lines += ["", f"Detection engine down ({d['accuracy']} mode): {d['refused']} of {d['requests']} requests refused, "
                   f"{d['forwarded']} reached the provider.",
               f"Engine failing after the proxy had served requests: {o['refused']} of {o['requests']} new requests "
               f"refused, {o['forwarded']} reached the provider."]
-    net = (result.get("network") or {}).get("blocked") or []
+    net = result.get("network") or {}
     lines += ["", "Network: the fake AI provider and the proxy ran on 127.0.0.1; no API key was used."]
-    if net:
-        hosts = ", ".join(dict.fromkeys(b["host"] for b in net))
-        lines.append(f"{len(net)} attempt(s) to reach outside this computer were blocked: {hosts}")
+    if net.get("blocked"):
+        lines.append(f"{net['blocked']} attempt(s) to reach outside this computer were blocked "
+                     f"({', '.join(net.get('kinds') or [])}).")
     else:
         lines.append("No connection outside this computer was made during the test "
                      "(every connection and DNS lookup made through Python in this process was checked).")
@@ -907,7 +999,7 @@ if __name__ == "__main__":  # pragma: no cover - manual check; the CLI wires `pr
     from .config import load_config
 
     try:
-        res = run(load_config())
+        res = run(load_config(), backend="local")
     except PiiError as exc:
         sys.stderr.write(json.dumps(exc.to_dict()) + "\n")
         sys.exit(exc.exit_code)

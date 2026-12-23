@@ -343,6 +343,45 @@ def test_run_records_engine_details_from_the_engine():
                                     "gliner_model": None, "gliner_threshold": None}
 
 
+class RemoteOracle(OracleEngine):
+    """Looks like the http backend: carries the LOCAL config, which says nothing about the server."""
+    name = "http"
+    analyzer_url = "http://127.0.0.1:5002"
+
+    def __init__(self, docs, accuracy="standard", server_info=None):
+        super().__init__(docs)
+        self.accuracy = accuracy
+        self.cfg = {"spacy_model": "en_core_web_local_only", "gliner": {"threshold": 0.3}}
+        if server_info is not None:
+            self.server_info = server_info
+
+    def describe(self):
+        return f"http ({self.analyzer_url}; accuracy {self.accuracy})"
+
+
+def test_http_backend_details_are_unknown_unless_the_server_says():
+    r = bench.run({**CFG, "accuracy": "high"}, RemoteOracle(DATA["dev"], "high"), split="dev", limit=5)
+    unknown = bench.UNKNOWN_REMOTE
+    assert unknown == "unknown (remote)"
+    assert r["engine_info"] == {"backend": "http", "accuracy": "high", "spacy_model": unknown,
+                                "gliner_model": unknown, "gliner_threshold": unknown}
+    v = r["versions"]
+    assert v["spacy_model"] == v["spacy_model_version"] == v["presidio_analyzer"] == v["spacy"] == unknown
+    line = next(x for x in bench.format_report([r]).splitlines() if x.startswith("- high:"))
+    assert "en_core_web_local_only" not in line
+    assert "spaCy unknown (remote)" in line and "GLiNER unknown (remote)" in line
+    assert "presidio-analyzer unknown (remote)" in line
+
+    told = {"spacy_model": "en_core_web_lg", "presidio_analyzer": "2.2.355",
+            "gliner_model": "urchade/gliner_multi_pii-v1@1fcf13e85f4e", "gliner_threshold": 0.3}
+    r2 = bench.run({**CFG, "accuracy": "high"}, RemoteOracle(DATA["dev"], "high", told), split="dev", limit=5)
+    assert r2["engine_info"]["spacy_model"] == "en_core_web_lg"
+    assert r2["engine_info"]["gliner_model"] == told["gliner_model"]
+    assert r2["versions"]["presidio_analyzer"] == "2.2.355"
+    std = bench.run(CFG, RemoteOracle(DATA["dev"]), split="dev", limit=5)
+    assert std["engine_info"]["gliner_model"] is None  # standard mode has no GLiNER, remote or not
+
+
 def test_run_refuses_engine_with_different_accuracy():
     with pytest.raises(PiiError, match="accuracy"):
         bench.run(CFG, HighOracle(DATA["dev"]), split="dev", limit=5)  # asked standard, engine runs high
@@ -370,3 +409,12 @@ def test_real_engine_smoke():
     r = bench.run(cfg, LocalEngine(cfg), split="dev", limit=15)
     assert r["documents"] == 15 and r["overall"]["entities"] > 0
     assert 0 < r["overall"]["recall"] <= 1
+
+
+def test_benchmark_doc_headings_and_scope():
+    doc = (Path(__file__).resolve().parents[1] / "docs" / "BENCHMARK.md").read_text(encoding="utf-8")
+    headings = [line for line in doc.splitlines() if line.startswith("| metric |")]
+    assert headings and all(h == "| metric | standard (dev) | standard (test) |" or
+                            set(h.strip("| ").split(" | ")[1:]) <= {"standard", "high"} for h in headings)
+    assert "<!-- held-out results -->" in doc
+    assert "command-line and app settings" in doc and "`ORGANIZATION` row does not apply" in doc

@@ -214,38 +214,57 @@ def _version(dist: str) -> str | None:
         return None
 
 
+UNKNOWN_REMOTE = "unknown (remote)"
+
+
+def _remote(engine) -> bool:
+    return bool(getattr(engine, "analyzer_url", None)) or getattr(engine, "name", None) == "http"
+
+
 def engine_info(engine) -> dict:
-    """What the engine itself reports it runs (not what the config asked for)."""
+    """What the engine itself reports it runs (not what the config asked for). For an engine on a server
+    (http backend) the local config says nothing about the server's models: those are "unknown (remote)"
+    unless the engine carries `server_info` supplied by the server."""
+    accuracy = str(getattr(engine, "accuracy", "standard"))  # same default as core.detect
+    info = {"backend": getattr(engine, "name", None) or type(engine).__name__, "accuracy": accuracy}
+    if _remote(engine):
+        told = getattr(engine, "server_info", None) or {}
+        info["spacy_model"] = told.get("spacy_model") or UNKNOWN_REMOTE
+        high = accuracy == "high"
+        info["gliner_model"] = told.get("gliner_model") or (UNKNOWN_REMOTE if high else None)
+        info["gliner_threshold"] = told.get("gliner_threshold") or (UNKNOWN_REMOTE if high else None)
+        return info
     gliner = getattr(engine, "gliner", None)
     describe = getattr(gliner, "describe", None)
     ecfg = getattr(engine, "cfg", None)
-    return {
-        "backend": getattr(engine, "name", None) or type(engine).__name__,
-        "accuracy": str(getattr(engine, "accuracy", "standard")),  # same default as core.detect
-        "spacy_model": ecfg.get("spacy_model") if isinstance(ecfg, dict) else None,
-        "gliner_model": describe() if callable(describe) else None,
-        "gliner_threshold": getattr(gliner, "threshold", None),
-    }
+    info["spacy_model"] = ecfg.get("spacy_model") if isinstance(ecfg, dict) else None
+    info["gliner_model"] = describe() if callable(describe) else None
+    info["gliner_threshold"] = getattr(gliner, "threshold", None)
+    return info
 
 
 def versions(cfg: dict, engine, info: dict | None = None) -> dict:
     from . import __version__
 
     info = info or engine_info(engine)
-    model = info["spacy_model"] or cfg.get("spacy_model")
     describe = getattr(engine, "describe", None)
-    return {
+    out = {
         "presidio_pii": __version__,
         "presidio_analyzer": _version("presidio-analyzer"),
         "spacy": _version("spacy"),
-        "spacy_model": model,
-        "spacy_model_version": _version(str(model or "").replace("-", "_")),
+        "spacy_model": info["spacy_model"] or cfg.get("spacy_model"),
         "engine": describe() if callable(describe) else type(engine).__name__,
         "accuracy": info["accuracy"],
         "presets": list(cfg.get("presets") or []),
         "python": platform.python_version(),
         "platform": sys.platform,
     }
+    out["spacy_model_version"] = _version(str(out["spacy_model"] or "").replace("-", "_"))
+    if _remote(engine):  # the local packages are not what the server runs
+        told = getattr(engine, "server_info", None) or {}
+        for key in ("presidio_analyzer", "spacy", "spacy_model_version"):
+            out[key] = told.get(key) or UNKNOWN_REMOTE
+    return out
 
 
 def run(cfg: dict, engine, split: str = "test", limit: int | None = None) -> dict:
@@ -307,10 +326,13 @@ def _details(label: str, r: dict) -> str:
     v, e = r.get("versions", {}), r.get("engine_info") or {}
     parts = [f"{v.get('engine', '?')}", f"backend {e.get('backend', '?')}"]
     model = e.get("spacy_model") or v.get("spacy_model")
-    if model:
+    if model == UNKNOWN_REMOTE:
+        parts.append(f"spaCy {UNKNOWN_REMOTE}")
+    elif model:
         parts.append(f"spaCy {model} {v.get('spacy_model_version') or ''}".strip())
     if e.get("gliner_model"):
-        parts.append(f"GLiNER {e['gliner_model']} threshold {e.get('gliner_threshold')}")
+        parts.append(f"GLiNER {UNKNOWN_REMOTE}" if e["gliner_model"] == UNKNOWN_REMOTE
+                     else f"GLiNER {e['gliner_model']} threshold {e.get('gliner_threshold')}")
     parts.append(f"presidio-pii {v.get('presidio_pii')}, presidio-analyzer {v.get('presidio_analyzer')}")
     parts.append(f"{r.get('split', '?')} split")
     if v.get("presets"):
