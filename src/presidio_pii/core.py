@@ -23,6 +23,7 @@ TOKEN_ANY_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_(?:\d+|[0-9a-fA-F]{8}))\
 VAULT_BRACKET_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_[0-9a-fA-F]{8})\s*\]")
 VAULT_BARE_RE = re.compile(r"(?<![A-Za-z0-9_\[])([A-Z][A-Z0-9_]*_[0-9a-fA-F]{8})(?![A-Za-z0-9_\]])")
 RESERVE_RE = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)_(\d+)(?![A-Za-z0-9_])")  # what restore accepts
+MAX_TOKEN_DIGITS = 100
 SWEEP_MIN_LEN = 3
 
 
@@ -131,6 +132,12 @@ class MappingStore:
         return p
 
     def delete(self, session_id: str) -> bool:
+        if not self.path(session_id).is_file():
+            return False
+        with self.locked():
+            return self._delete(session_id)
+
+    def _delete(self, session_id: str) -> bool:
         p = self.path(session_id)
         try:
             p.unlink()
@@ -457,6 +464,8 @@ def _scrub_locked(text: str, entities: list[dict], store: MappingStore, sid: str
     old_reserved = {str(k): int(v) for k, v in (existing.get("reserved_max") or {}).items()}
     reserved = dict(old_reserved)
     for m in RESERVE_RE.finditer(text):
+        if len(m.group(2)) > MAX_TOKEN_DIGITS:  # never a number we hand out; int() rejects huge ones
+            continue
         prefix, num = _ascii_upper(m.group(1)), int(m.group(2))
         if num > reserved.get(prefix, 0):
             reserved[prefix] = num
@@ -534,8 +543,8 @@ def _restore_locked(text: str, store: MappingStore, sid: str, keep: bool, lenien
     if cores:
         alt = "|".join(re.escape(c) for c in sorted(cores, key=len, reverse=True))
         if lenient:
-            rx = re.compile(r"\[\s*(" + alt + r")\s*\]|(?<![A-Za-z0-9_])(" + alt + r")(?![A-Za-z0-9_])",
-                            re.IGNORECASE | re.ASCII)  # same ASCII-only case matching as reservation
+            core_rx = r"((?ai:" + alt + r"))"  # ASCII-only case matching, as in reservation; \s stays Unicode
+            rx = re.compile(r"\[\s*" + core_rx + r"\s*\]|(?<![A-Za-z0-9_])" + core_rx + r"(?![A-Za-z0-9_])")
         else:
             rx = re.compile(r"\[(" + alt + r")\]")
 
@@ -552,7 +561,7 @@ def _restore_locked(text: str, store: MappingStore, sid: str, keep: bool, lenien
 
     deleted = False
     if not keep:
-        deleted = store.delete(sid)
+        deleted = store._delete(sid)  # the caller holds the lock
 
     return {"text": restored, "restored": len(used), "replacements": count, "unresolved_tokens": unresolved,
             "session_id": sid, "mapping_deleted": deleted}

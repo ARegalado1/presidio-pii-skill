@@ -1313,11 +1313,12 @@ def test_restore_delete_and_purge_take_the_lock(tmp_path):
             except BlockedError:
                 errors.append(fn)
 
-        for fn in (lambda: restore(out, store, "l1"), lambda: store.purge(session_ids=["l1"]), store.list):
+        for fn in (lambda: restore(out, store, "l1"), lambda: store.purge(session_ids=["l1"]), store.list,
+                   lambda: store.delete("l1")):
             t = threading.Thread(target=attempt, args=(fn,))
             t.start()
             t.join()
-    assert len(errors) == 3 and store.path("l1").exists()
+    assert len(errors) == 4 and store.path("l1").exists()
     assert restore(out, store, "l1")["text"] == "Jane Roe" and not store.path("l1").exists()
     assert store.list() == []
 
@@ -1343,3 +1344,22 @@ def test_reservations_are_stored_compactly(tmp_path):
     r2 = scrub("Jane Roe", eng, STD, store, "big")
     assert r2["detections"][0]["token"] == "[PERSON_8]"
     assert restore(r["text"], store, "big", keep=True)["text"] == text
+
+
+def test_lenient_restore_accepts_unicode_padding(tmp_path):
+    from presidio_pii.core import restore
+
+    store = MappingStore(tmp_path / "m")
+    scrub("Jane Roe", FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard"), STD, store, "p1")
+    for pad in (" ", "\u00a0", "\u2009"):
+        assert restore(f"Hi [{pad}person_1{pad}]", store, "p1", keep=True)["text"] == "Hi Jane Roe"
+
+
+def test_absurdly_long_token_number_does_not_crash(tmp_path):
+    from presidio_pii.core import restore
+
+    store = MappingStore(tmp_path / "m")
+    text = "Ref WORD_" + "9" * 5000 + " for Jane Roe"
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
+    out = scrub(text, eng, STD, store, "n1")["text"]
+    assert "Jane Roe" not in out and restore(out, store, "n1")["text"] == text
