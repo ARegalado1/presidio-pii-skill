@@ -229,7 +229,34 @@ The same command-line settings, once in standard mode and once in high accuracy 
 pinned GLiNER model), on the held-out test split. The `ORGANIZATION` row does not apply to proxy and API
 mode (see "What the scores cover").
 
-<!-- held-out results -->
+| metric | standard | high |
+|---|---|---|
+| documents (clean) | 232 (64) | 232 (64) |
+| **entities fully masked** | **71.0%** (683/962) | **93.5%** (899/962) |
+| &nbsp;&nbsp;PERSON | 82.0% (268/327) | 95.4% (312/327) |
+| &nbsp;&nbsp;PHONE_NUMBER | 95.2% (99/104) | 99.0% (103/104) |
+| &nbsp;&nbsp;EMAIL_ADDRESS | 100.0% (73/73) | 100.0% (73/73) |
+| &nbsp;&nbsp;STREET_ADDRESS | 11.9% (13/109) | 96.3% (105/109) |
+| &nbsp;&nbsp;LOCATION | 77.8% (105/135) | 91.1% (123/135) |
+| &nbsp;&nbsp;ORGANIZATION | 61.3% (76/124) | 83.9% (104/124) |
+| &nbsp;&nbsp;VESSEL_NAME | 37.0% (10/27) | 92.6% (25/27) |
+| &nbsp;&nbsp;ACCESS_CODE | 40.0% (14/35) | 74.3% (26/35) |
+| &nbsp;&nbsp;CREDIT_CARD | 93.8% (15/16) | 100.0% (16/16) |
+| &nbsp;&nbsp;US_SSN | 83.3% (10/12) | 100.0% (12/12) |
+| masked with right type | 61.2% | 79.6% |
+| partially masked | 81 | 11 |
+| character recall | 77.2% | 94.3% |
+| character precision | 54.1% | 54.5% |
+| false positives per clean doc | 4.39 | 6.00 |
+| top false-positive types | DATE_TIME 152, ORGANIZATION 72, PERSON 21 | DATE_TIME 151, PERSON 92, ORGANIZATION 84 |
+| latency p50 / p95 (ms) | 21.19 / 41.87 | 373.33 / 925.54 |
+
+- standard: local (en_core_web_lg; accuracy standard); backend local; spaCy en_core_web_lg 3.8.0; presidio-pii 2.0.0, presidio-analyzer 2.2.366; test split
+- high: local (en_core_web_lg + GLiNER urchade/gliner_multi_pii-v1@1fcf13e85f4e; accuracy high); backend local; spaCy en_core_web_lg 3.8.0; GLiNER urchade/gliner_multi_pii-v1@1fcf13e85f4e threshold 0.3; presidio-pii 2.0.0, presidio-analyzer 2.2.366; test split
+
+High accuracy still misses about one in four access codes and one in six company names, and only about 55%
+of what either mode hides is labelled personal data. The threshold (0.3) was chosen on other text and
+checked on the dev split; high accuracy was first run on this split after the code was final.
 
 ## Known weaknesses of the data set
 

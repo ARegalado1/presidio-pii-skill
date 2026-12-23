@@ -52,7 +52,18 @@ presidio-pii --accuracy high scrub demo --file estimate.pdf --text-only
 
 To make it the default, set `"accuracy": "high"` in your config or `PRESIDIO_PII_ACCURACY=high`. If the model is missing, the data is blocked. It never falls back to standard mode silently.
 
-<!-- results -->
+Results on our 232 held-out fictional small-business documents, using command-line settings:
+
+| Fully hidden | Standard | High accuracy |
+|---|---|---|
+| All labelled details | 71.0% | 93.5% |
+| People | 82.0% | 95.4% |
+| Street addresses | 11.9% | 96.3% |
+| Company names | 61.3% | 83.9% |
+| Access codes | 40.0% | 74.3% |
+| Typical time per document | 0.02 s | 0.37 s |
+
+We wrote this test data ourselves, so treat the numbers as a guide, not a guarantee. High accuracy also hides more ordinary words, and used about 2.7 GB of memory on a long document. Full results and limits are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Ways to use it
 
