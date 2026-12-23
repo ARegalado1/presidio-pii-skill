@@ -42,7 +42,7 @@ This starts a fake AI provider on your computer, sends it the same requests dire
 
 ## High accuracy (optional)
 
-Standard mode is fast, but it often misses street addresses, company names, boat names and access codes. High accuracy runs the [GLiNER](https://huggingface.co/urchade/gliner_multi_pii-v1) model next to Presidio and hides anything either one finds, except types your settings leave alone. In proxy and API mode, `gateway.skip_entity_types` leaves `ORGANIZATION` and `DATE_TIME` alone by default, so the proxy does not hide company names unless you change that setting. URLs are never hidden by default (`blocked_entity_types`).
+Standard mode is fast, but it often misses street addresses, company names, boat names and access codes. High accuracy runs the [GLiNER](https://huggingface.co/urchade/gliner_multi_pii-v1) model next to Presidio and hides anything either one finds, except detections of types your settings ignore. By default, company-name (`ORGANIZATION`) and date (`DATE_TIME`) detections are ignored in proxy and API mode (`gateway.skip_entity_types`), and URL detections are ignored everywhere (`blocked_entity_types`). So the proxy does not hide company names unless you change `gateway.skip_entity_types`. Ignored text can still be hidden when a detection of another type, such as a person or an email address, overlaps it.
 
 ```bash
 uv tool install "presidio-pii[accurate] @ git+https://github.com/ARegalado1/presidio-pii-skill"

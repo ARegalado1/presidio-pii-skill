@@ -9,7 +9,10 @@ import json
 import os
 import re
 import secrets
+import sys
+import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .config import accuracy_mode
@@ -19,7 +22,7 @@ SESSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 TOKEN_ANY_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_(?:\d+|[0-9a-fA-F]{8}))\s*\]")
 VAULT_BRACKET_RE = re.compile(r"\[\s*([A-Za-z][A-Za-z0-9_]*_[0-9a-fA-F]{8})\s*\]")
 VAULT_BARE_RE = re.compile(r"(?<![A-Za-z0-9_\[])([A-Z][A-Z0-9_]*_[0-9a-fA-F]{8})(?![A-Za-z0-9_\]])")
-RESERVE_RE = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*_\d+)(?![A-Za-z0-9_])")  # what restore accepts
+RESERVE_RE = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)_(\d+)(?![A-Za-z0-9_])")  # what restore accepts
 SWEEP_MIN_LEN = 3
 
 
@@ -33,13 +36,65 @@ def validate_session_id(session_id: str) -> str:
     return session_id
 
 
+def _ascii_upper(s: str) -> str:
+    """Upper-case ASCII letters only, so e.g. "ſ" never becomes "S" (restore and reservation agree)."""
+    return s.translate(_ASCII_UPPER)
+
+
+_ASCII_UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
+
 def _token_type(token: str) -> str:
     return token.strip("[]").rsplit("_", 1)[0]
 
 
 class MappingStore:
+    LOCK_NAME = ".lock"  # one lock file for the store; never listed as a session (not *.json)
+    lock_timeout = 10.0
+
     def __init__(self, directory: str | os.PathLike):
         self.dir = Path(directory)
+
+    @contextmanager
+    def locked(self):
+        """Serialise mapping-file transactions across threads and processes. An OS file lock
+        (fcntl.flock / msvcrt.locking) on a fresh handle, so the OS releases it if the process dies.
+        Waits at most lock_timeout seconds, then raises BlockedError."""
+        self.dir.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.dir / self.LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+        deadline = time.monotonic() + self.lock_timeout
+        try:
+            while True:
+                try:
+                    if sys.platform == "win32":
+                        import msvcrt
+
+                        os.lseek(fd, 0, os.SEEK_SET)
+                        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise BlockedError(f"Mapping store {self.dir} is busy (lock not released within "
+                                           f"{self.lock_timeout:g} s); try again") from None
+                    time.sleep(0.02)
+            try:
+                yield
+            finally:
+                if sys.platform == "win32":
+                    import msvcrt
+
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
 
     def path(self, session_id: str) -> Path:
         return self.dir / f"{validate_session_id(session_id)}.json"
@@ -58,11 +113,17 @@ class MappingStore:
             os.chmod(self.dir, 0o700)
         except OSError:
             pass
-        tmp = p.with_name(p.name + ".tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=2, ensure_ascii=False)
-        os.replace(tmp, p)
+        fd, tmp = tempfile.mkstemp(dir=self.dir, prefix=p.name + ".", suffix=".tmp")  # unique, 0600
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, indent=2, ensure_ascii=False)
+            os.replace(tmp, p)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
         try:
             os.chmod(p, 0o600)
         except OSError:
@@ -76,6 +137,9 @@ class MappingStore:
             return True
         except FileNotFoundError:
             return False
+
+    def _has_files(self) -> bool:
+        return self.dir.is_dir() and any(self.dir.glob("*.json"))
 
     def _iter(self):
         if not self.dir.is_dir():
@@ -93,7 +157,11 @@ class MappingStore:
 
     def list(self) -> list[dict]:
         rows = []
-        for sid, p, data in self._iter():
+        if not self._has_files():  # nothing stored: create nothing, not even the lock file
+            return rows
+        with self.locked():
+            found = list(self._iter())
+        for sid, p, data in found:
             created = data.get("created") or int(p.stat().st_mtime)
             rows.append({
                 "session_id": sid,
@@ -109,6 +177,12 @@ class MappingStore:
         removed = []
         now = time.time()
         wanted = set(session_ids or [])
+        if not self._has_files():
+            return removed
+        with self.locked():
+            return self._purge(now, wanted, older_than, removed)
+
+    def _purge(self, now, wanted, older_than, removed):
         for sid, p, data in list(self._iter()):
             if wanted and sid not in wanted:
                 continue
@@ -242,13 +316,9 @@ def _protect_existing_tokens(text: str, entities: list[dict]) -> list[dict]:
 CHUNK_OVERLAP = 2_000
 
 
-def _analyze(text: str, engine) -> list[dict]:
-    """Analyze in CHUNK-sized pieces that overlap by CHUNK_OVERLAP, so a value on a cut is seen whole.
-    Every detection from every chunk is kept; identical ones keep the highest score, and same-type
-    detections from different chunks that overlap become their union, so a fragment cut by one chunk
-    can never beat the complete value seen by the next. Overlap resolution runs afterwards as usual."""
-    if len(text) <= CHUNK:
-        return engine.analyze(text)
+def _chunk_bounds(text: str) -> list[tuple[int, int]]:
+    """(start, end) of each analysed piece: CHUNK long at most, cut after a newline when there is one in
+    the second half, and overlapping the previous piece by 1,000 to 2,000 characters (word boundary)."""
     chunks, start = [], 0
     while True:
         end = min(len(text), start + CHUNK)
@@ -257,45 +327,57 @@ def _analyze(text: str, engine) -> list[dict]:
             end = cut + 1 if cut > 0 else end
         chunks.append((start, end))
         if end >= len(text):
-            break
+            return chunks
         nxt = end - CHUNK_OVERLAP
         m = re.search(r"\s", text[nxt:nxt + CHUNK_OVERLAP // 2])  # start on a word boundary
         start = nxt + m.end() if m else nxt
+
+
+def _analyze(text: str, engine) -> list[dict]:
+    """Analyze in overlapping pieces (see _chunk_bounds) so a value on a cut is seen whole. Every
+    detection from every piece is kept; identical ones keep the highest score."""
+    if len(text) <= CHUNK:
+        return engine.analyze(text)
     best: dict[tuple, dict] = {}
-    for i, (a, b) in enumerate(chunks):
+    for a, b in _chunk_bounds(text):
         for ent in engine.analyze(text[a:b]):
             ent = {**ent, "start": ent["start"] + a, "end": ent["end"] + a}
             key = (ent["entity_type"], ent["start"], ent["end"], ent.get("detector"))
-            old = best.get(key)
-            chunk_ids = {i} | (old["_chunks"] if old else set())
-            if old is None or float(ent.get("score", 0)) > float(old.get("score", 0)):
-                best[key] = {**ent, "_chunks": chunk_ids}
+            if key not in best or float(ent.get("score", 0)) > float(best[key].get("score", 0)):
+                best[key] = ent
+    return sorted(best.values(), key=lambda e: (e["start"], e["end"]))
+
+
+def _join_across_cuts(text: str, entities: list[dict]) -> list[dict]:
+    """Long text only: join each connected group of overlapping same-type detections that reaches into
+    a region two pieces both analysed, so a fragment seen by one piece can never beat (and expose part
+    of) the whole value seen by the other. Runs AFTER filtering and existing-token handling: every
+    member already stands on its own and avoids tokens, so the union covers no token either."""
+    if len(text) <= CHUNK:
+        return entities
+    bounds = _chunk_bounds(text)
+    zones = [(bounds[k + 1][0], bounds[k][1]) for k in range(len(bounds) - 1)]
+    out: list[dict] = []
+    for etype in {e["entity_type"] for e in entities}:
+        group: list[dict] = []
+        end = -1
+
+        def _flush():
+            if len(group) > 1 and any(e["start"] < b and e["end"] > a for e in group for a, b in zones):
+                top = max(group, key=lambda e: (float(e.get("score", 0)), e["end"] - e["start"]))
+                out.append({**top, "start": min(e["start"] for e in group), "end": max(e["end"] for e in group)})
             else:
-                old["_chunks"] = chunk_ids
-    zones = [(chunks[k + 1][0], chunks[k][1]) for k in range(len(chunks) - 1)]  # seen by two chunks
-    near = [e for e in best.values() if any(e["start"] < b and e["end"] > a for a, b in zones)]
-    near_ids = {id(e) for e in near}
-    ents = list(near)
-    merged = True
-    while merged:  # only spans in an overlap zone can come from two chunks, so this stays small
-        merged = False
-        for x in ents:
-            for y in ents:
-                if (x is not y and x["entity_type"] == y["entity_type"] and x.get("detector") == y.get("detector")
-                        and not x["_chunks"] & y["_chunks"] and x["start"] < y["end"] and y["start"] < x["end"]):
-                    top = x if float(x.get("score", 0)) >= float(y.get("score", 0)) else y
-                    ents.remove(x)
-                    ents.remove(y)
-                    ents.append({**top, "start": min(x["start"], y["start"]), "end": max(x["end"], y["end"]),
-                                 "_chunks": x["_chunks"] | y["_chunks"]})
-                    merged = True
-                    break
-            if merged:
-                break
-    ents += [e for e in best.values() if id(e) not in near_ids]
-    for ent in ents:
-        del ent["_chunks"]
-    return sorted(ents, key=lambda e: (e["start"], e["end"]))
+                out.extend(group)
+
+        for ent in sorted((e for e in entities if e["entity_type"] == etype), key=lambda e: (e["start"], -e["end"])):
+            if group and ent["start"] < end:
+                group.append(ent)
+                end = max(end, ent["end"])
+                continue
+            _flush()
+            group, end = [ent], ent["end"]
+        _flush()
+    return sorted(out, key=lambda e: (e["start"], e["end"]))
 
 
 # Free-text (NER) entity types: a name never spans a line break, a quote or a JSON escape.
@@ -344,9 +426,8 @@ def detect(text: str, engine, cfg: dict) -> list[dict]:
         raise BlockedError("High accuracy was requested but the detection engine does not provide it",
                            extra={"accuracy": "high"})
     ents = filter_entities(text, _trim_ner_spans(text, _analyze(text, engine), high), cfg)
-    if high:
-        return merge_union(_clip_existing_tokens(text, ents))
-    return resolve_overlaps(_protect_existing_tokens(text, ents))
+    ents = _join_across_cuts(text, _clip_existing_tokens(text, ents) if high else _protect_existing_tokens(text, ents))
+    return merge_union(ents) if high else resolve_overlaps(ents)
 
 
 def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | None = None,
@@ -355,8 +436,12 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
         raise PiiError("No input text")
     sid = validate_session_id(session_id) if session_id else new_session_id()
 
-    entities = detect(text, engine, cfg)
+    entities = detect(text, engine, cfg)  # outside the lock: detection is slow
+    with store.locked():  # load, allocate and save as one transaction per session
+        return _scrub_locked(text, entities, store, sid, include_originals)
 
+
+def _scrub_locked(text: str, entities: list[dict], store: MappingStore, sid: str, include_originals: bool) -> dict:
     existing = store.load(sid) or {}
     reverse_map: dict[str, str] = dict(existing.get("reverse_map", {}))
     forward = {orig: tok for tok, orig in reverse_map.items()}
@@ -365,12 +450,16 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
         etype, _, num = tok.strip("[]").rpartition("_")
         if num.isdigit():
             counters[etype] = max(counters.get(etype, 0), int(num))
-    # Token-shaped text already in the input (not from this session) must never collide with a new
-    # token, now or in a later scrub of this session, or restore would turn it into someone else's value.
-    # Every form restore accepts is reserved (bracketed or bare, any case) and kept in the session file.
-    known = {t.strip("[]").upper() for t in reverse_map}
-    old_reserved = set(existing.get("reserved", []))
-    reserved = old_reserved | ({m.group(1).upper() for m in RESERVE_RE.finditer(text)} - known)
+    # Token-shaped text in the input must never collide with a new token, now or in a later scrub of this
+    # session, or restore would turn it into someone else's value. Every form restore accepts (bracketed
+    # or bare, ASCII case-insensitive) is covered by keeping the highest number seen per prefix in the
+    # session file; new tokens are numbered above it.
+    old_reserved = {str(k): int(v) for k, v in (existing.get("reserved_max") or {}).items()}
+    reserved = dict(old_reserved)
+    for m in RESERVE_RE.finditer(text):
+        prefix, num = _ascii_upper(m.group(1)), int(m.group(2))
+        if num > reserved.get(prefix, 0):
+            reserved[prefix] = num
 
     changed = False
     for ent in entities:
@@ -380,9 +469,7 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
             ent["token"] = forward[original]
             continue
         etype = ent["entity_type"]
-        counters[etype] = counters.get(etype, 0) + 1
-        while f"{etype}_{counters[etype]}".upper() in reserved:
-            counters[etype] += 1
+        counters[etype] = max(counters.get(etype, 0), reserved.get(_ascii_upper(etype), 0)) + 1
         token = f"[{etype}_{counters[etype]}]"
         forward[original], reverse_map[token] = token, original
         ent["token"] = token
@@ -406,7 +493,7 @@ def scrub(text: str, engine, cfg: dict, store: MappingStore, session_id: str | N
             data = {"session_id": sid, "created": existing.get("created", now), "updated": now,
                     "reverse_map": reverse_map, "entity_count": len(reverse_map), "entity_types": types}
             if reserved:
-                data["reserved"] = sorted(reserved)
+                data["reserved_max"] = dict(sorted(reserved.items()))
             store.save(sid, data)
         mapping_file = str(store.path(sid))
 
@@ -431,31 +518,37 @@ def restore(text: str, store: MappingStore, session_id: str, *, keep: bool = Fal
     sid = validate_session_id(session_id)
     if text is None or not text.strip():
         raise PiiError("No input text")
+    with store.locked():  # a concurrent scrub must not save between our read and the delete
+        return _restore_locked(text, store, sid, keep, lenient)
+
+
+def _restore_locked(text: str, store: MappingStore, sid: str, keep: bool, lenient: bool) -> dict:
     mapping = store.load(sid)
     if mapping is None:
         raise PiiError(f"No mapping for session {sid}", extra={"text": text})
 
-    cores = {tok.strip("[]").upper(): orig for tok, orig in mapping.get("reverse_map", {}).items()}
+    cores = {_ascii_upper(tok.strip("[]")): orig for tok, orig in mapping.get("reverse_map", {}).items()}
     used: set[str] = set()
     count = 0
     restored = text
     if cores:
         alt = "|".join(re.escape(c) for c in sorted(cores, key=len, reverse=True))
         if lenient:
-            rx = re.compile(r"\[\s*(" + alt + r")\s*\]|(?<![A-Za-z0-9_])(" + alt + r")(?![A-Za-z0-9_])", re.IGNORECASE)
+            rx = re.compile(r"\[\s*(" + alt + r")\s*\]|(?<![A-Za-z0-9_])(" + alt + r")(?![A-Za-z0-9_])",
+                            re.IGNORECASE | re.ASCII)  # same ASCII-only case matching as reservation
         else:
             rx = re.compile(r"\[(" + alt + r")\]")
 
         def _sub(m: re.Match) -> str:
             nonlocal count
-            core = (m.group(1) or m.group(m.lastindex)).upper()
+            core = _ascii_upper(m.group(1) or m.group(m.lastindex))
             used.add(core)
             count += 1
             return cores[core]
 
         restored = rx.sub(_sub, text)
 
-    unresolved = sorted({f"[{m.group(1)}]" for m in TOKEN_ANY_RE.finditer(text) if m.group(1).upper() not in cores})
+    unresolved = sorted({f"[{m.group(1)}]" for m in TOKEN_ANY_RE.finditer(text) if _ascii_upper(m.group(1)) not in cores})
 
     deleted = False
     if not keep:

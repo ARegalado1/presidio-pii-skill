@@ -6,7 +6,9 @@ import os
 import re
 import sys
 import threading
+import time
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -1062,3 +1064,282 @@ def test_tracebacks_do_not_contain_input():
     with pytest.raises(BlockedError) as exc:
         _gliner(Echo()).predict(secret)
     assert "Jane" not in tb(exc)
+
+
+# ---------------------------------------------------------------------------- third review
+def _long_text_with_cut():
+    """A text over CHUNK with a phone sitting in the region both chunks see; returns (text, zone)."""
+    from presidio_pii.core import CHUNK, _chunk_bounds
+
+    filler = "lorem ipsum dolor sit amet "
+    text = (filler * (CHUNK // len(filler) + 200))[:CHUNK + 5000]
+    (a0, b0), (a1, b1) = _chunk_bounds(text)[:2]
+    mid = (a1 + b0) // 2
+    mid = text.index(" ", mid) + 1
+    text = text[:mid] + "305-555-0147 [PERSON_1] " + text[mid:]
+    (a0, b0), (a1, b1) = _chunk_bounds(text)[:2]
+    assert a1 < mid and mid + 30 < b0
+    return text, mid, (a1, b0)
+
+
+class ChunkEngine:
+    """Calls `fn(chunk_index, chunk_text, chunk_start)` for each chunk, in order."""
+
+    def __init__(self, text, fn, accuracy):
+        from presidio_pii.core import _chunk_bounds
+
+        self.bounds, self.fn, self.accuracy, self.i = _chunk_bounds(text), fn, accuracy, 0
+
+    def analyze(self, chunk, ad_hoc=None):
+        i, self.i = self.i, self.i + 1
+        return self.fn(i, chunk, self.bounds[i][0])
+
+
+@pytest.mark.parametrize("cfg", [HIGH, STD], ids=["high", "standard"])
+def test_weak_cross_chunk_span_over_a_token_does_not_expose_the_phone(cfg):
+    text, p, _ = _long_text_with_cut()
+    phone = (p, p + 12)
+    with_token = (p, p + len("305-555-0147 [PERSON_1]"))
+
+    def fn(i, chunk, off):
+        s, e = phone if i == 0 else with_token
+        return [{"entity_type": "PHONE_NUMBER", "start": s - off, "end": e - off, "score": 0.95 if i == 0 else 0.2}]
+
+    ents = detect(text, ChunkEngine(text, fn, cfg["accuracy"]), cfg)
+    assert _covered(ents, *phone)
+    assert not any(e["start"] < p + 23 and e["end"] > p + 13 for e in ents)  # token untouched
+
+
+@pytest.mark.parametrize("cfg", [HIGH, STD], ids=["high", "standard"])
+def test_fragments_and_whole_value_from_two_chunks_join(cfg, tmp_path):
+    text, p, _ = _long_text_with_cut()
+
+    def fn(i, chunk, off):
+        spans = [(p, p + 7, 0.9), (p + 8, p + 12, 0.95)] if i == 0 else [(p, p + 12, 0.6)]
+        return [{"entity_type": "PHONE_NUMBER", "start": s - off, "end": e - off, "score": sc} for s, e, sc in spans]
+
+    r = scrub(text, ChunkEngine(text, fn, cfg["accuracy"]), cfg, MappingStore(tmp_path / "m"), "j")
+    assert "305-555" not in r["text"] and "0147" not in r["text"]
+    assert "[PHONE_NUMBER_1] [PERSON_1]" in r["text"]
+
+
+def _survivors(text, raw, cfg, high):
+    """Detections that survive filtering and existing-token handling on their own (the reference)."""
+    from presidio_pii.core import _clip_existing_tokens, _protect_existing_tokens, filter_entities
+
+    out = []
+    for e in raw:
+        ents = filter_entities(text, [e], cfg)
+        out += _clip_existing_tokens(text, ents) if high else _protect_existing_tokens(text, ents)
+    return out
+
+
+@pytest.mark.parametrize("cfg,types", [(HIGH, ["PHONE_NUMBER", "CREDIT_CARD", "URL", "US_SSN"]),
+                                       (STD, ["PHONE_NUMBER"]), (STD, ["CREDIT_CARD", "URL"])],
+                         ids=["high-mixed", "standard-one-type", "standard-type+blocked"])
+def test_randomised_cross_chunk_detections_stay_masked(cfg, types):
+    """Invariant: every character of a detection that survives on its own and lies in the region both
+    chunks see is masked, and no final span touches an existing token."""
+    import random
+
+    from presidio_pii.core import TOKEN_ANY_RE
+
+    text, p, (za, zb) = _long_text_with_cut()
+    from presidio_pii.core import _chunk_bounds
+
+    text = text[:p - 200] + " [EMAIL_ADDRESS_4] " + text[p - 200:]
+    (_, zb), (za, _) = _chunk_bounds(text)[:2]
+    tokens = [m.span() for m in TOKEN_ANY_RE.finditer(text)]
+    high = cfg["accuracy"] == "high"
+    for seed in range(150):
+        rng = random.Random(seed)
+        raw = []
+
+        def fn(i, chunk, off, rng=rng, raw=raw):
+            out = []
+            for _ in range(rng.randint(0, 6)):
+                s = rng.randint(max(za, off), min(zb, off + len(chunk)) - 40)
+                e = s + rng.randint(1, 35)
+                ent = {"entity_type": rng.choice(types), "start": s, "end": e, "score": rng.choice([0.2, 0.6, 0.95])}
+                raw.append(ent)
+                out.append({**ent, "start": s - off, "end": e - off})
+            return out
+
+        ents = detect(text, ChunkEngine(text, fn, cfg["accuracy"]), cfg)
+        masked = set()
+        for e in ents:
+            masked.update(range(e["start"], e["end"]))
+            assert not any(e["start"] < b and e["end"] > a for a, b in tokens), seed
+        for s in _survivors(text, raw, cfg, high):
+            missing = set(range(s["start"], s["end"])) - masked
+            assert not missing, (seed, s)
+
+
+def test_short_text_standard_results_unchanged():
+    import random
+
+    from presidio_pii.core import _protect_existing_tokens, filter_entities
+
+    text = "Call [PERSON_1] Jane Roe at 305-555-0147, card 4111 1111 1111 1111, site www.example.com ok " * 20
+    for seed in range(200):
+        rng = random.Random(seed)
+        raw = []
+        for _ in range(rng.randint(0, 12)):
+            s = rng.randrange(0, len(text) - 40)
+            raw.append({"entity_type": rng.choice(["PHONE_NUMBER", "URL", "CREDIT_CARD", "US_SSN"]), "start": s,
+                        "end": s + rng.randint(1, 35), "score": rng.choice([0.2, 0.6, 0.95])})
+        expected = resolve_overlaps(_protect_existing_tokens(text, filter_entities(text, raw, STD)))
+        assert detect(text, FakeEngine(lambda t, raw=raw: raw, "standard"), STD) == expected, seed
+
+
+def _slow_load(monkeypatch, delay=0.15):
+    real = MappingStore.load
+
+    def slow(self, sid):
+        data = real(self, sid)
+        time.sleep(delay)
+        return data
+
+    monkeypatch.setattr(MappingStore, "load", slow)
+
+
+def test_concurrent_scrubs_in_one_session_threads(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from presidio_pii.core import restore
+
+    _slow_load(monkeypatch)
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)] if "Jane Roe" in t else [], accuracy="standard")
+    store = MappingStore(tmp_path / "m")
+    texts = ["Reference [PERSON_1]", "Jane Roe"]
+
+    def run(i):
+        time.sleep(0.05 * i)  # the reference starts its transaction first; Jane arrives mid-transaction
+        return scrub(texts[i], eng, STD, store, "par")["text"]
+
+    with ThreadPoolExecutor(2) as pool:
+        outs = list(pool.map(run, range(2)))
+    for original, out in zip(texts, outs):
+        assert restore(out, store, "par", keep=True)["text"] == original
+    assert sorted(p.name for p in store.dir.iterdir() if not p.name.startswith(".")) == ["par.json"]
+
+
+_CHILD = r'''
+import re, sys, time
+from presidio_pii.core import MappingStore, scrub
+store_dir, sid, text, out = sys.argv[1:5]
+class E:
+    accuracy = "standard"
+    def analyze(self, t, ad_hoc=None):
+        return [{"entity_type": "PERSON", "start": m.start(), "end": m.end(), "score": 0.95}
+                for m in re.finditer(r"(?:Jane Roe|Kofi Mensah|Ana Ruiz|Maria Gonzalez)", t)]
+real = MappingStore.load
+def slow(self, s):
+    d = real(self, s); time.sleep(0.3); return d
+MappingStore.load = slow
+cfg = {"min_scores": {}, "blocked_entity_types": [], "allow_list": []}
+open(out, "w", encoding="utf-8").write(scrub(text, E(), cfg, MappingStore(store_dir), sid)["text"])
+'''
+
+
+def _child(args, **kw):
+    import subprocess
+    import sys
+
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    return subprocess.Popen([sys.executable, "-c", _CHILD if not kw else kw["code"], *args], env=env)
+
+
+def test_concurrent_scrubs_in_one_session_processes(tmp_path):
+    from presidio_pii.core import restore
+
+    store = MappingStore(tmp_path / "m")
+    # ids above what the four names can get, so the order the processes run in does not matter
+    texts = ["Reference [PERSON_9] and PERSON_8", "Jane Roe", "Kofi Mensah", "Ana Ruiz", "Maria Gonzalez"]
+    procs = [_child([str(store.dir), "proc", t, str(tmp_path / f"out{i}.txt")]) for i, t in enumerate(texts)]
+    assert [p.wait(timeout=120) for p in procs] == [0] * len(texts)
+    for i, original in enumerate(texts):
+        out = (tmp_path / f"out{i}.txt").read_text(encoding="utf-8")
+        assert restore(out, store, "proc", keep=True)["text"] == original
+    assert [r["session_id"] for r in store.list()] == ["proc"]
+    assert sorted(p.name for p in store.dir.iterdir() if not p.name.startswith(".")) == ["proc.json"]
+
+
+_HOLDER = r'''
+import sys, time
+from presidio_pii.core import MappingStore
+with MappingStore(sys.argv[1]).locked():
+    open(sys.argv[2], "w").write("held")
+    time.sleep(60)
+'''
+
+
+def test_session_lock_is_bounded_and_released_when_the_holder_dies(tmp_path):
+    store = MappingStore(tmp_path / "m")
+    flag = tmp_path / "held"
+    holder = _child([str(store.dir), str(flag)], code=_HOLDER)
+    try:
+        deadline = time.time() + 60
+        while not flag.exists():
+            assert time.time() < deadline and holder.poll() is None
+            time.sleep(0.05)
+        store.lock_timeout = 0.5
+        eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
+        with pytest.raises(BlockedError):
+            scrub("Jane Roe", eng, STD, store, "busy")
+        holder.kill()
+        holder.wait(timeout=30)
+        store.lock_timeout = 10
+        assert scrub("Jane Roe", eng, STD, store, "busy")["text"] == "[PERSON_1]"
+    finally:
+        if holder.poll() is None:
+            holder.kill()
+            holder.wait(timeout=30)
+
+
+def test_restore_delete_and_purge_take_the_lock(tmp_path):
+    from presidio_pii.core import restore
+
+    store = MappingStore(tmp_path / "m")
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)], accuracy="standard")
+    out = scrub("Jane Roe", eng, STD, store, "l1")["text"]
+    store.lock_timeout = 0.3
+    with store.locked():
+        errors = []
+
+        def attempt(fn):
+            try:
+                fn()
+            except BlockedError:
+                errors.append(fn)
+
+        for fn in (lambda: restore(out, store, "l1"), lambda: store.purge(session_ids=["l1"]), store.list):
+            t = threading.Thread(target=attempt, args=(fn,))
+            t.start()
+            t.join()
+    assert len(errors) == 3 and store.path("l1").exists()
+    assert restore(out, store, "l1")["text"] == "Jane Roe" and not store.path("l1").exists()
+    assert store.list() == []
+
+
+def test_reservation_and_restore_use_ascii_case_only(tmp_path):
+    from presidio_pii.core import restore
+
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)] if "Jane Roe" in t else [], accuracy="standard")
+    store = MappingStore(tmp_path / "m")
+    for i, text in enumerate(("Ref [PERſON_1] and Jane Roe", "Ref PERſON_1 and Jane Roe", "Ref [PERSON_1] and Jane Roe")):
+        r = scrub(text, eng, STD, store, f"u{i}")
+        assert restore(r["text"], store, r["session_id"], keep=True)["text"] == text
+
+
+def test_reservations_are_stored_compactly(tmp_path):
+    from presidio_pii.core import restore
+
+    eng = FakeEngine(lambda t: [at(t, "Jane Roe", "PERSON", 0.95)] if "Jane Roe" in t else [], accuracy="standard")
+    store = MappingStore(tmp_path / "m")
+    text = " ".join(f"WORD_{i}" for i in range(60_000)) + " PERSON_7 person_3"
+    r = scrub(text, eng, STD, store, "big")
+    assert store.path("big").stat().st_size < 2_000
+    r2 = scrub("Jane Roe", eng, STD, store, "big")
+    assert r2["detections"][0]["token"] == "[PERSON_8]"
+    assert restore(r["text"], store, "big", keep=True)["text"] == text
