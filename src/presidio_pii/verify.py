@@ -95,7 +95,7 @@ def templates(keys) -> dict[str, str]:
     s = {k: f"@@{k}@@" for k in keys}
     high = "address" in s
     system = ("You are the office assistant for Seaside Pools. The account owner is {name} "
-              "({email}, phone {phone}, card on file {card})" + (", who lives at {address}" if high else "") + ".")
+              "({email}, phone {phone}, stored card {card})" + (", who lives at {address}" if high else "") + ".")
     user = ("Please email {name} at {email} to confirm Friday's visit" + (" to {address}" if high else "")
             + ". Her phone is {phone} and she pays with card {card}.")
     args = {"customer": s["name"], "email": s["email"], "phone": s["phone"], "card": s["card"]}
@@ -110,8 +110,8 @@ def _render(template: str, values: dict) -> str:
     return SLOT_RE.sub(lambda m: values[m.group(1)], template)
 
 
-def _words(text: str) -> set[str]:
-    return {w.lower() for w in WORD_RE.findall(text)}
+def _wordlist(text: str) -> list[str]:
+    return [w.lower() for w in WORD_RE.findall(text)]
 
 
 def _alnum(value: str) -> str:
@@ -122,49 +122,68 @@ def check_field(received: str, template: str, values: dict) -> dict[str, str]:
     """Per planted key: "clean", "leak" or "unverified".
 
     The literal text around each slot is located in `received` (in order); the slot is what lies
-    between. After removing placeholder tokens a slot must hold no letter or digit at all. A literal
-    that is gone (masked along with a value) merges the slots on both sides; in a merged slot the
-    template's own words are ignored, and anything left over must belong to exactly one of the merged
-    values, or all of them are "unverified"."""
+    between. After removing placeholder tokens a slot must hold no letter or digit at all.
+
+    A literal that is gone (masked along with a value) merges the slots on both sides into one wider
+    slot. There, only the missing literals' complete words, in their original order, are accepted (no
+    template word can come from a planted value: templates() guarantees it, a test enforces it). Any
+    other word left over is:
+    - contained in exactly one of the merged values and not a piece of a template word: a leak of it;
+    - contained in several, or a piece of a template word that a value also contains: "unverified";
+    - in no merged value but a piece of a missing template word: harmless (a partly masked word);
+    - anything else: "unverified" for every merged value.
+    So a word left over is never silently accepted unless it provably cannot come from a value."""
     parts = SLOT_RE.split(template)
     lits, keys = parts[0::2], parts[1::2]
     status = {k: "clean" for k in keys}
 
-    def judge(region: str, group: list[str], ignore: set[str]):
-        left = [w.lower() for w in WORD_RE.findall(VAULT_TOKEN_RE.sub(" ", region)) if w.lower() not in ignore]
-        if not left:
-            return
-        if len(group) == 1:
-            status[group[0]] = "leak"
-            return
-        for w in left:
-            owners = [k for k in group if w in _alnum(values[k])]
-            if len(owners) == 1:
-                status[owners[0]] = "leak"
-            else:
-                for k in group:
-                    if status[k] != "leak":
-                        status[k] = "unverified"
+    def mark(key: str, state: str):
+        if status[key] == "clean" or (state == "leak" and status[key] == "unverified"):
+            status[key] = state
 
-    pos, ignore = 0, set()
+    def judge(region: str, group: list[str], tmpl_words: list[str], widened: bool):
+        left = _wordlist(VAULT_TOKEN_RE.sub(" ", region))
+        if not widened:  # both anchors found: the slot holds exactly one value
+            if left:
+                mark(group[0], "leak")
+            return
+        i, others = 0, []
+        for w in left:
+            try:
+                i = tmpl_words.index(w, i) + 1
+            except ValueError:
+                others.append(w)
+        for w in others:
+            piece = any(w in t and w != t for t in tmpl_words)
+            owners = [k for k in group if w in _alnum(values[k])]
+            if len(owners) == 1 and not piece:
+                mark(owners[0], "leak")
+            elif owners:
+                for k in owners:
+                    mark(k, "unverified")
+            elif not piece:
+                for k in group:
+                    mark(k, "unverified")
+
+    pos, tw, wide = 0, [], False
     if received.startswith(lits[0]):
         pos = len(lits[0])
     else:
-        ignore = _words(lits[0])
+        tw, wide = _wordlist(lits[0]), True
     group = [keys[0]]
     for j in range(1, len(keys)):
         idx = received.find(lits[j], pos)
         if idx >= 0:
-            judge(received[pos:idx], group, ignore)
-            pos, group, ignore = idx + len(lits[j]), [keys[j]], set()
+            judge(received[pos:idx], group, tw, wide)
+            pos, group, tw, wide = idx + len(lits[j]), [keys[j]], [], False
         else:
             group.append(keys[j])
-            ignore |= _words(lits[j])
+            tw, wide = tw + _wordlist(lits[j]), True
     end = len(received) - len(lits[-1])
     if received.endswith(lits[-1]) and end >= pos:
-        judge(received[pos:end], group, ignore)
+        judge(received[pos:end], group, tw, wide)
     else:
-        judge(received[pos:], group, ignore | _words(lits[-1]))
+        judge(received[pos:], group, tw + _wordlist(lits[-1]), True)
     return status
 
 
@@ -738,8 +757,11 @@ def changed_settings(cfg: dict) -> list[dict]:
     a, b = _flatten(cfg), _flatten(dflt)
     hidden = set(cfg.get("blocked_entity_types") or []) | set((cfg.get("gateway") or {}).get("skip_entity_types") or [])
     out = []
-    for key in sorted(a):  # load_config merges the defaults in, so every effective key is in `a`
-        new, old = a[key], b.get(key, _MISSING)
+    # A default GLiNER label can be removed (set to null): compare the union of label keys.
+    has_labels = isinstance((cfg.get("gliner") or {}).get("labels"), dict)
+    labels = {k for k in b if k.startswith("gliner.labels.")} if has_labels else set()
+    for key in sorted(set(a) | labels):  # load_config merges the defaults in, so other keys are all in `a`
+        new, old = a.get(key, _MISSING), b.get(key, _MISSING)
         if key in _TYPE_LISTS + _ALLOW_LISTS:
             new_set = set(new) if isinstance(new, list) else set()
             old_set = set(old) if isinstance(old, list) else set()
@@ -759,7 +781,7 @@ def changed_settings(cfg: dict) -> list[dict]:
                 n, o = _num(new, None), _num(old, None)
                 weakens = n is None or o is None or n > o
             elif key.startswith("gliner.labels."):
-                weakens = not isinstance(new, str) or new in hidden
+                weakens = not isinstance(new, str) or new in hidden  # removed, or now never masked
         out.append({"key": key, "weakens": weakens})
     return out
 
