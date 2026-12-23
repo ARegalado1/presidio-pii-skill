@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import gc
 import json
+import os
 import re
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import warnings
@@ -32,7 +35,8 @@ PATTERNS = {
 }
 PATTERNS_HIGH = {**PATTERNS, "STREET_ADDRESS": re.escape(VALUES["address"])}
 STANDARD_KEYS = {"name", "email", "phone", "card"}
-FIELDS = ("system text", "user message", "tool-call arguments", "tool result")
+FIELDS = verify.FIELDS
+ALL_CLEAN = {k: "clean" for k in STANDARD_KEYS}
 
 
 class FakeEngine:
@@ -58,19 +62,59 @@ FIELD_TEXT = {
 }
 
 
-class PartialEngine(FakeEngine):
-    """Masks every planted value fully, except inside one field, where only part of each value is masked."""
+def _cut(part, s, e, value):
+    """Sub-spans (relative to the value start s) that a faulty detector masks instead of the whole value."""
+    n = e - s
+    if part == "first":
+        return [(0, 1)]
+    if part == "last":
+        return [(n - 1, n)]
+    if part == "middle":
+        return [(3, n - 3)]
+    if part == "every_third":  # leaves the value visible in two-character fragments
+        return [(i, i + 1) for i in range(2, n, 3)]
+    if part == "nza":  # everything but "nza" of the email
+        i = value.index("nza")
+        return [(0, i), (i + 3, n)]
+    raise ValueError(part)
 
-    def __init__(self, field, part, **kw):
+
+class PartialEngine(FakeEngine):
+    """Masks every planted value fully, except inside one field, where only parts of some values are masked."""
+
+    def __init__(self, field, part, types=None, **kw):
         super().__init__(**kw)
-        self.in_field, self.part = FIELD_TEXT[field], part
+        self.in_field, self.part, self.types = FIELD_TEXT[field], part, types
 
     def analyze(self, text, ad_hoc=None):
         out = super().analyze(text)
-        if self.in_field(text):
-            for e in out:
-                s, t = e["start"], e["end"]
-                e["start"], e["end"] = {"first": (s, s + 1), "last": (t - 1, t), "middle": (s + 3, t - 3)}[self.part]
+        if not self.in_field(text):
+            return out
+        cut = []
+        for e in out:
+            if self.types and e["entity_type"] not in self.types:
+                cut.append(e)
+                continue
+            value = text[e["start"]:e["end"]]
+            cut += [{**e, "start": e["start"] + a, "end": e["start"] + b}
+                    for a, b in _cut(self.part, e["start"], e["end"], value)]
+        return cut
+
+
+class SpanEngine(FakeEngine):
+    """Masks the given literal strings (as one entity each) inside one field, and everything fully elsewhere."""
+
+    def __init__(self, field, spans):
+        super().__init__()
+        self.in_field, self.spans = FIELD_TEXT[field], spans
+
+    def analyze(self, text, ad_hoc=None):
+        if not self.in_field(text):
+            return super().analyze(text)
+        out = []
+        for literal in self.spans:
+            for m in re.finditer(re.escape(literal), text):
+                out.append({"entity_type": "PERSON", "start": m.start(), "end": m.end(), "score": 0.99})
         return out
 
 
@@ -180,6 +224,10 @@ def _check(result, name):
     return next(c for c in result["checks"] if c["name"] == name)["ok"]
 
 
+def _field_status(result, field):
+    return [r["proxied"]["fields"][field] for r in result["requests"]]
+
+
 # ---------------------------------------------------------------------------
 # Happy path
 # ---------------------------------------------------------------------------
@@ -194,11 +242,10 @@ def test_pass_with_working_engine(isolated):
         (a, s) for a in ("openai_chat", "openai_responses", "anthropic") for s in (False, True)}
     assert {p["key"] for p in result["planted"]} == STANDARD_KEYS  # no address in standard mode
     for r in result["requests"]:
-        assert all(r["direct"]["leaked"].values())
-        assert not any(r["proxied"]["leaked"].values())
-        assert set(r["direct"]["fields"]) == set(FIELDS)
-        assert all(set(v) == STANDARD_KEYS for v in r["direct"]["fields"].values())
-        assert all(v == [] for v in r["proxied"]["fields"].values())
+        assert r["direct"]["exact"] and all(r["direct"]["fields"].values()) and set(r["direct"]["fields"]) == set(FIELDS)
+        assert all(r["direct"]["values"].values())
+        assert r["proxied"]["values"] == ALL_CLEAN
+        assert all(v == ALL_CLEAN for v in r["proxied"]["fields"].values())
         assert r["proxied"]["restored"] is True
     assert len(isolated) == 2  # the main and the engine-down proxies each got a temporary vault
 
@@ -210,8 +257,72 @@ def test_pass_with_working_engine(isolated):
 
 
 # ---------------------------------------------------------------------------
-# Finding 1: every planted occurrence in every field must be completely masked
+# Finding 1: every planted occurrence in every field must be masked completely
 # ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("keys", [STANDARD_KEYS, STANDARD_KEYS | {"address"}], ids=["standard", "high"])
+def test_template_anchors_are_unambiguous(keys):
+    value_words = {w.lower() for v in VALUES.values() for w in re.findall(r"[^\W_]+", v)}
+    for name, template in verify.templates(sorted(keys)).items():
+        parts = verify.SLOT_RE.split(template)
+        lits, slots = parts[0::2], parts[1::2]
+        assert set(slots) == keys, name
+        middle = lits[1:-1]
+        assert all(middle) and len(set(middle)) == len(middle), name
+        for i, lit in enumerate(middle):  # no anchor can be found inside another anchor
+            assert not any(lit in other for j, other in enumerate(lits) if j != i + 1), (name, lit)
+        words = {w.lower() for lit in lits for w in re.findall(r"[^\W_]+", lit)}
+        assert not words & value_words, (name, words & value_words)
+
+
+def _tmpl(field="system text"):
+    return verify.templates(sorted(STANDARD_KEYS))[field]
+
+
+def _received(**slots):
+    vals = {k: slots.get(k, "[X_0a1b2c3d]") for k in STANDARD_KEYS}
+    return verify.SLOT_RE.sub(lambda m: vals[m.group(1)], _tmpl())
+
+
+@pytest.mark.parametrize("slots,expect", [
+    ({}, {}),
+    ({"name": "[PERSON_0a1b2c3d] [PERSON_1a1b2c3d]"}, {}),  # first and last name masked separately
+    ({"name": "M[PERSON_0a1b2c3d]"}, {"name": "leak"}),
+    ({"name": "[PERSON_0a1b2c3d]z"}, {"name": "leak"}),
+    ({"card": "4[X_0a1b2c3d]1"}, {"card": "leak"}),
+    ({"phone": "30[X_0a1b2c3d]-55[X_1a1b2c3d]-01[X_2a1b2c3d]7"}, {"phone": "leak"}),
+    ({"email": "ma[X_0a1b2c3d]ia[X_1a1b2c3d]go"}, {"email": "leak"}),
+    ({"email": "[X_0a1b2c3d]nza[X_1a1b2c3d]"}, {"email": "leak"}),  # not blamed on the name
+    ({"phone": "[X_0a1b2c3d] extra"}, {"phone": "leak"}),  # anything alphanumeric in a slot counts
+])
+def test_check_field_slots(slots, expect):
+    got = verify.check_field(_received(**slots), _tmpl(), VALUES)
+    assert got == {**ALL_CLEAN, **expect}
+
+
+def test_check_field_widens_when_neighbours_are_masked():
+    t = _tmpl()
+    # "phone" and "card on file" were masked together with the values: anchors gone, template words ignored
+    r = t.replace(", phone @@phone@@, card on file @@card@@", ", [P_0a1b2c3d], card on [C_0a1b2c3d]")
+    r = verify.SLOT_RE.sub("[X_0a1b2c3d]", r)
+    assert verify.check_field(r, t, VALUES) == ALL_CLEAN
+    # the same, but a digit run of the phone survived inside the merged slot: blamed on the phone alone
+    r2 = r.replace("[P_0a1b2c3d]", "[P_0a1b2c3d] 0147")
+    assert verify.check_field(r2, t, VALUES) == {**ALL_CLEAN, "phone": "leak"}
+    # the start of the text was masked too
+    r3 = "[ORGANIZATION_0a1b2c3d]" + r[r.index(" The account"):]
+    assert verify.check_field(r3, t, VALUES) == ALL_CLEAN
+
+
+def test_check_field_ambiguous_merge_could_not_verify():
+    t = _tmpl()
+    r = verify.SLOT_RE.sub("[X_0a1b2c3d]", t).replace("[X_0a1b2c3d] ([X_0a1b2c3d],", "[X_0a1b2c3d]nza[X_1a1b2c3d],")
+    got = verify.check_field(r, t, VALUES)
+    assert got["name"] == "unverified" and got["email"] == "unverified"  # "nza" is in both
+    assert got["phone"] == "clean" and got["card"] == "clean"
+    r2 = r.replace("nza", "example")  # only the email contains it
+    assert verify.check_field(r2, t, VALUES) == {**ALL_CLEAN, "email": "leak"}
+
 
 @pytest.mark.parametrize("part", ["first", "last", "middle"])
 @pytest.mark.parametrize("field", FIELDS)
@@ -221,10 +332,43 @@ def test_partial_masking_in_one_field_fails(isolated, field, part):
     assert not _check(result, "proxied_clean")
     for r in result["requests"]:
         f = r["proxied"]["fields"]
-        assert set(f[field]) >= {"email", "phone", "card"}, (r["api"], f)
-        assert all(f[g] == [] for g in FIELDS if g != field), (r["api"], f)
-        assert r["proxied"]["leaked"]["card"] and r["proxied"]["leaked"]["phone"]
-    assert "Leaked with the tool, by field:" in verify.format_report(result)
+        assert all(s == "leak" for s in f[field].values()), (r["api"], f)
+        assert all(f[g] == ALL_CLEAN for g in FIELDS if g != field), (r["api"], f)
+        assert all(s == "leak" for s in r["proxied"]["values"].values())
+    assert "Problems with the tool, by field:" in verify.format_report(result)
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_phone_with_three_digits_masked_fails(isolated, field):
+    class Digits(FakeEngine):  # 305-555-0147 -> 30*-55*-01*7
+        def analyze(self, text, ad_hoc=None):
+            out = super().analyze(text)
+            if FIELD_TEXT[field](text):
+                out = [e for e in out if e["entity_type"] != "PHONE_NUMBER"]
+                for m in re.finditer(re.escape(VALUES["phone"]), text):
+                    out += [{"entity_type": "PHONE_NUMBER", "start": m.start() + i, "end": m.start() + i + 1,
+                             "score": 0.99} for i in (2, 6, 10)]
+            return out
+
+    result = verify.run(CFG, engine=Digits())
+    assert result["passed"] is False, verify.format_report(result)
+    for f in _field_status(result, field):
+        assert f == {**ALL_CLEAN, "phone": "leak"}
+
+
+def test_email_in_two_character_fragments_fails(isolated):
+    result = verify.run(CFG, engine=PartialEngine("tool result", "every_third", types={"EMAIL_ADDRESS"}))
+    assert result["passed"] is False, verify.format_report(result)
+    for f in _field_status(result, "tool result"):
+        assert f == {**ALL_CLEAN, "email": "leak"}
+
+
+def test_visible_email_fragment_is_not_blamed_on_the_name(isolated):
+    result = verify.run(CFG, engine=PartialEngine("user message", "nza", types={"EMAIL_ADDRESS"}))
+    assert result["passed"] is False
+    for f in _field_status(result, "user message"):
+        assert f == {**ALL_CLEAN, "email": "leak"}
+    assert all(r["proxied"]["values"]["name"] == "clean" for r in result["requests"])
 
 
 def test_masking_neighbouring_words_is_tolerated(isolated):
@@ -238,22 +382,59 @@ def test_masking_neighbouring_words_is_tolerated(isolated):
     assert result["passed"], verify.format_report(result)
 
 
-def test_exposed_runs():
-    orig = "call Maria Gonzalez on 305-555-0147 today"
-    vals = [{"key": "name", "value": "Maria Gonzalez"}, {"key": "phone", "value": "305-555-0147"}]
-    assert verify._exposed(orig, "call [PERSON_0a1b2c3d] on [PHONE_NUMBER_47155501] today", vals) == set()
-    assert verify._exposed(orig, "call M[PERSON_0a1b2c3d] on [PHONE_NUMBER_0a1b2c3d]47 today", vals) == set()
-    assert verify._exposed(orig, "call [PERSON_0a1b2c3d]lez on [PHONE_NUMBER_0a1b2c3d] today", vals) == {"name"}
-    assert verify._exposed(orig, "call [PERSON_0a1b2c3d] on 3[PHONE_NUMBER_0a1b2c3d]0147 today", vals) == {"phone"}
-    # separators are ignored: 5-0 plus 1 is a run of three digits
-    assert verify._exposed(orig, "call [PERSON_0a1b2c3d] on [X_0a1b2c3d]5-01[X_0a1b2c3e] today", vals) == {"phone"}
-    # the whole sentence masked, neighbours included
-    assert verify._exposed(orig, "[PERSON_0a1b2c3d] today", vals) == set()
-    assert verify._exposed(orig, orig, vals) == {"name", "phone"}
+def test_ambiguous_leftover_could_not_verify(isolated):
+    name, email = VALUES["name"], VALUES["email"]
+    engine = SpanEngine("system text", [f"{name} ({email[:8]}", email[11:], VALUES["phone"], VALUES["card"]])
+    result = verify.run(CFG, engine=engine)
+    assert result["passed"] is False
+    for f in _field_status(result, "system text"):
+        assert f["name"] == "unverified" and f["email"] == "unverified", f
+    report = verify.format_report(result)
+    assert "COULD NOT VERIFY" in report and "Counted as a failure" in report
+
+
+def test_direct_run_with_truncated_phone_fails(isolated, monkeypatch):
+    real = verify._FakeProvider._record
+
+    def truncate(self, rid, path, body, headers):
+        if rid.startswith("direct-"):
+            body = body.replace(VALUES["phone"].encode(), b"305")
+        real(self, rid, path, body, headers)
+
+    monkeypatch.setattr(verify._FakeProvider, "_record", truncate)
+    result = verify.run(CFG, engine=FakeEngine())
+    assert result["passed"] is False
+    assert not _check(result, "direct_run_leaks_everything")
+    assert _check(result, "proxied_clean")
+    assert all(not r["direct"]["values"]["phone"] and r["direct"]["values"]["name"] for r in result["requests"])
+    report = verify.format_report(result)
+    assert "INCOMPLETE" in report and "test itself is broken" in report
 
 
 # ---------------------------------------------------------------------------
-# Finding 2: isolation and the user's own settings
+# Finding 4: restore is compared with the original text, not with a list of tokens
+# ---------------------------------------------------------------------------
+
+def test_first_and_last_name_masked_separately_passes(isolated):
+    patterns = dict(PATTERNS, PERSON=r"\bMaria\b|\bGonzalez\b")
+    result = verify.run(CFG, engine=FakeEngine(patterns))
+    assert result["passed"], verify.format_report(result)
+
+
+def test_restore_compares_the_whole_text(isolated, monkeypatch):
+    real = ProxyState.restore_text
+
+    def swap(self, text, json_escape=False):  # restores, but loses the space between first and last name
+        return real(self, text, json_escape).replace("Maria Gonzalez", "MariaGonzalez")
+
+    monkeypatch.setattr(ProxyState, "restore_text", swap)
+    result = verify.run(CFG, engine=FakeEngine())
+    assert result["passed"] is False and not _check(result, "replies_restored")
+    assert all("exactly" in r["proxied"]["restore_detail"] for r in result["requests"])
+
+
+# ---------------------------------------------------------------------------
+# Isolation and the user's own settings
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("backend", ["http", "auto"])
@@ -276,62 +457,111 @@ def test_injected_remote_engine_never_called(isolated):
     assert eng.calls == [] and isolated == []
 
 
-def test_outside_connections_are_blocked_and_reported(isolated):
+def test_outside_connections_are_blocked_and_counted_without_hostnames(isolated):
     seen = []
 
     class Chatty(FakeEngine):
         def analyze(self, text, ad_hoc=None):
-            for attempt in (lambda: socket.getaddrinfo("example.com", 80),
-                            lambda: socket.create_connection(("192.0.2.1", 9), timeout=0.5)):
-                try:
-                    attempt()
-                    seen.append("connected")
-                except OSError as exc:
-                    seen.append(type(exc).__name__)
+            for attempt in (lambda s: socket.getaddrinfo("leaky-host.example.com", 80),
+                            lambda s: s.connect(("192.0.2.1", 9))):
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    s.settimeout(0.5)
+                    try:
+                        attempt(s)
+                        seen.append("connected")
+                    except OSError as exc:
+                        seen.append(type(exc).__name__)
             return super().analyze(text)
 
     result = verify.run(CFG, engine=Chatty())
     assert "connected" not in seen and seen
-    blocked = result["network"]["blocked"]
-    assert blocked and {b["host"] for b in blocked} >= {"example.com", "192.0.2.1"}
+    assert result["network"]["blocked"] >= 2
+    assert set(result["network"]["kinds"]) >= {"socket.getaddrinfo", "socket.connect"}
     report = verify.format_report(result)
-    assert "blocked" in report and "example.com" in report
-    assert "nothing was sent to the internet" not in report
+    assert "blocked" in report and "socket.getaddrinfo" in report
+    assert "leaky-host" not in report and "192.0.2.1" not in report
+    assert "leaky-host" not in json.dumps(result) and "192.0.2.1" not in json.dumps(result)
+    assert "No connection outside this computer" not in report
+
+
+def test_refused_audit_hook_blocks_the_run(tmp_path):
+    """Another audit hook that silently refuses new hooks must stop verify, not let it run unguarded."""
+    code = (
+        "import sys\n"
+        "def refuse(event, args):\n"
+        "    if event == 'sys.addaudithook':\n"
+        "        raise RuntimeError('no new hooks')\n"
+        "sys.addaudithook(refuse)\n"
+        "from presidio_pii import verify\n"
+        "from presidio_pii.errors import BlockedError\n"
+        "class E:\n"
+        "    def analyze(self, text, ad_hoc=None):\n"
+        "        raise AssertionError('engine must not be used')\n"
+        "try:\n"
+        "    verify.run({'gateway': {}}, engine=E())\n"
+        "    print('RAN')\n"
+        "except BlockedError as exc:\n"
+        "    print('BLOCKED', exc)\n"
+    )
+    env = dict(os.environ, PRESIDIO_PII_HOME=str(tmp_path / "home"), PRESIDIO_MAPPING_DIR=str(tmp_path / "map"))
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=120)
+    assert out.stdout.startswith("BLOCKED"), out.stdout + out.stderr
+    assert "network check" in out.stdout
+    assert not (tmp_path / "home").exists()
 
 
 def test_report_states_network_scope_and_settings(isolated):
     result = verify.run(CFG, engine=FakeEngine())
-    assert result["network"]["blocked"] == []
+    assert result["network"] == {"blocked": 0, "kinds": []}
     report = verify.format_report(result)
     assert "your own detection settings" in report
     assert "No connection outside this computer was made during the test" in report
-    assert "Settings that weaken protection: none" in report
+    assert "Settings changed from the defaults:\n  - blocked_entity_types\n" in report  # [] instead of [URL]
+    assert "weakens" not in report
 
 
-def test_weakening_settings_listed():
-    cfg = {**CFG, "blocked_entity_types": ["URL", "CREDIT_CARD"], "allow_list": ["Maria"],
-           "min_scores": {"PERSON": 0.95, "PHONE_NUMBER": 0.1, "US_SSN": 0.5},
-           "gateway": {"include_system": False, "skip_entity_types": ["DATE_TIME", "EMAIL_ADDRESS"],
-                       "allow_list": ["Gonzalez"]}}
-    weak = "\n".join(verify.weakening_settings(cfg))
-    for needle in ("CREDIT_CARD", "EMAIL_ADDRESS", "allow_list", "PERSON", "US_SSN", "include_system"):
-        assert needle in weak, needle
-    assert "PHONE_NUMBER" not in weak and "URL" not in weak and "DATE_TIME" not in weak
-    assert verify.weakening_settings(CFG) == []
-    assert verify.weakening_settings({**CFG_HIGH, "gliner": {"threshold": 0.9}})
+def test_changed_settings_by_name_only():
+    from presidio_pii.config import load_config
+
+    base = load_config()
+    assert verify.changed_settings(base) == []
+    cfg = json.loads(json.dumps({k: v for k, v in base.items() if not k.startswith("_")}))
+    cfg["default_min_score"] = 0.6
+    cfg["min_scores"]["PERSON"] = 0.95
+    cfg["min_scores"]["PHONE_NUMBER"] = 0.1  # lower: stronger
+    cfg["allow_list"] = ["Maria Secret"]
+    cfg["blocked_entity_types"] = ["URL", "CREDIT_CARD"]
+    cfg["gateway"]["include_system"] = False
+    cfg["gateway"]["port"] = 6000  # not a detection setting
+    cfg["backend"] = "local"  # where detection runs, not what it detects
+    cfg["analyzer_url"] = "http://127.0.0.1:6001"  # not a detection setting
+    cfg["gliner"]["labels"]["person"] = "URL"  # remapped to a blocked type
+    cfg["gliner"]["labels"]["email"] = None  # removed
+    cfg["gliner"]["labels"]["boat name"] = "ACCESS_CODE"  # remapped, still masked
+    cfg["language"] = "es"
+    got = {c["key"]: c["weakens"] for c in verify.changed_settings(cfg)}
+    assert got == {
+        "default_min_score": True, "min_scores.PERSON": True, "min_scores.PHONE_NUMBER": False,
+        "allow_list": True, "blocked_entity_types": True, "gateway.include_system": True,
+        "gliner.labels.person": True, "gliner.labels.email": True, "gliner.labels.boat name": False,
+        "language": False,
+    }
+    assert "Maria Secret" not in json.dumps(verify.changed_settings(cfg))
 
 
-def test_include_system_off_fails_and_is_listed(isolated):
-    cfg = {**CFG, "gateway": {"include_system": False}}
+def test_changed_settings_listed_in_report(isolated):
+    cfg = {**CFG, "default_min_score": 0.5, "gateway": {"include_system": False}}
     result = verify.run(cfg, engine=FakeEngine())
-    assert result["passed"] is False
-    for r in result["requests"]:
-        assert set(r["proxied"]["fields"]["system text"]) == STANDARD_KEYS
-    assert "include_system" in verify.format_report(result)
+    assert result["passed"] is False  # the system text goes out unscrubbed
+    for f in _field_status(result, "system text"):
+        assert set(f.values()) == {"leak"}
+    report = verify.format_report(result)
+    assert "  - default_min_score  (weakens protection)" in report
+    assert "  - gateway.include_system  (weakens protection)" in report
 
 
 # ---------------------------------------------------------------------------
-# Finding 3: engine down, in both modes, and an outage after the proxy has served requests
+# Engine down, in both modes, and an outage after the proxy has served requests
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("cfg,engine", [(CFG, FakeEngine()),
@@ -365,23 +595,22 @@ def test_fail_open_proxy_fails(isolated, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Finding 4: high mode plants a value only GLiNER reliably catches
+# High mode plants a value only GLiNER reliably catches
 # ---------------------------------------------------------------------------
 
 def test_high_mode_plants_an_address(isolated):
     result = verify.run(CFG_HIGH, engine=FakeEngine(PATTERNS_HIGH, accuracy="high"))
     assert result["passed"], verify.format_report(result)
     assert {p["key"] for p in result["planted"]} == STANDARD_KEYS | {"address"}
-    for r in result["requests"]:
-        assert all("address" in v for v in r["direct"]["fields"].values())
+    assert all(r["direct"]["values"]["address"] for r in result["requests"])
     assert "88 Palm Dr unit 4" in verify.format_report(result)
 
 
 def test_high_mode_without_gliner_results_fails(isolated):
     result = verify.run(CFG_HIGH, engine=FakeEngine(PATTERNS, accuracy="high"))  # address never detected
     assert result["passed"] is False
-    assert all(r["proxied"]["leaked"]["address"] for r in result["requests"])
-    assert not any(r["proxied"]["leaked"][k] for r in result["requests"] for k in STANDARD_KEYS)
+    for r in result["requests"]:
+        assert r["proxied"]["values"] == {**ALL_CLEAN, "address": "leak"}
 
 
 # ---------------------------------------------------------------------------
@@ -391,45 +620,38 @@ def test_high_mode_without_gliner_results_fails(isolated):
 def test_engine_that_detects_nothing_fails(isolated):
     result = verify.run(CFG, engine=EmptyEngine())
     assert result["passed"] is False
-    assert not _check(result, "proxied_clean")
-    assert not _check(result, "replies_restored")
+    assert not _check(result, "proxied_clean") and not _check(result, "replies_restored")
     assert _check(result, "direct_run_leaks_everything") and _check(result, "engine_down_blocks")
     for r in result["requests"]:
-        assert all(r["proxied"]["leaked"].values())
-        assert all(set(v) == STANDARD_KEYS for v in r["proxied"]["fields"].values())
+        assert set(r["proxied"]["values"].values()) == {"leak"}
+        assert "nothing in the message was replaced" in r["proxied"]["restore_detail"]
     report = verify.format_report(result)
     assert "RESULT: FAIL" in report and "clean" not in report
-    assert "Leaked with the tool, by field:" in report
 
 
 def test_partial_detection_is_reported_per_value(isolated):
-    only_email = {"EMAIL_ADDRESS": PATTERNS["EMAIL_ADDRESS"]}
-    result = verify.run(CFG, engine=FakeEngine(only_email))
+    result = verify.run(CFG, engine=FakeEngine({"EMAIL_ADDRESS": PATTERNS["EMAIL_ADDRESS"]}))
     assert result["passed"] is False
     for r in result["requests"]:
-        assert r["proxied"]["leaked"] == {"name": True, "email": False, "phone": True, "card": True}
-    assert not _check(result, "proxied_clean")
+        assert r["proxied"]["values"] == {"name": "leak", "email": "clean", "phone": "leak", "card": "leak"}
     assert _check(result, "replies_restored")  # the one value that was replaced still comes back
 
 
 def test_half_masked_name_counts_as_leak(isolated):
-    patterns = dict(PATTERNS, PERSON=r"\bMaria\b")  # surname slips through
-    result = verify.run(CFG, engine=FakeEngine(patterns))
+    result = verify.run(CFG, engine=FakeEngine(dict(PATTERNS, PERSON=r"\bMaria\b")))  # surname slips through
     assert result["passed"] is False
-    assert all(r["proxied"]["leaked"]["name"] for r in result["requests"])
-    assert not any(r["proxied"]["leaked"]["email"] for r in result["requests"])
+    for r in result["requests"]:
+        assert r["proxied"]["values"] == {**ALL_CLEAN, "name": "leak"}
 
 
 def test_dead_engine_forwards_nothing(isolated):
     result = verify.run(CFG, engine=DeadEngine())
     assert result["passed"] is False
-    assert result["provider_requests"]["proxied"] == 0
-    assert result["provider_requests"]["direct"] == 6
+    assert result["provider_requests"]["proxied"] == 0 and result["provider_requests"]["direct"] == 6
     for r in result["requests"]:
-        assert r["proxied"]["status"] == 503 and r["proxied"]["received"] is False
-        assert r["proxied"]["restored"] is False
-    assert not _check(result, "proxied_forwarded")
-    assert not _check(result, "proxied_clean")  # unverifiable is never reported as clean
+        assert r["proxied"]["values"] == {k: "unverified" for k in STANDARD_KEYS}
+        assert r["proxied"]["values"] != ALL_CLEAN and r["proxied"]["restored"] is False
+    assert not _check(result, "proxied_forwarded") and not _check(result, "proxied_clean")
     assert "NOT RECEIVED" in verify.format_report(result)
 
 
@@ -446,8 +668,7 @@ def test_proxy_that_does_not_restore_fails(isolated, monkeypatch):
     assert not _check(result, "replies_restored")
     assert _check(result, "proxied_clean") and _check(result, "direct_run_leaks_everything")
     for r in result["requests"]:
-        assert r["proxied"]["restored"] is False
-        assert "placeholder" in r["proxied"]["restore_detail"]
+        assert r["proxied"]["restored"] is False and "placeholder" in r["proxied"]["restore_detail"]
     assert "NO (" in verify.format_report(result)
 
 
@@ -461,24 +682,9 @@ def test_provider_receiving_nothing_on_direct_run_fails(isolated, monkeypatch):
     monkeypatch.setattr(verify._FakeProvider, "_record", drop_direct)
     result = verify.run(CFG, engine=FakeEngine())
     assert result["passed"] is False
-    assert not _check(result, "direct_run_leaks_everything")
-    assert _check(result, "proxied_clean")
+    assert not _check(result, "direct_run_leaks_everything") and _check(result, "proxied_clean")
     report = verify.format_report(result)
     assert "NOT RECEIVED" in report and "test itself is broken" in report
-
-
-def test_direct_run_missing_a_field_fails(isolated, monkeypatch):
-    """If a planted field silently stopped carrying the values, the direct run must say the test is broken."""
-    real_texts = verify._texts
-
-    def no_system_values(planted):
-        _, user, args, result = real_texts(planted)
-        return "You are the office assistant for Seaside Pools.", user, args, result
-
-    monkeypatch.setattr(verify, "_texts", no_system_values)
-    result = verify.run(CFG, engine=FakeEngine())
-    assert result["passed"] is False
-    assert not _check(result, "direct_run_leaks_everything")
 
 
 def test_cleanup_on_error_mid_run(isolated, monkeypatch):
@@ -505,12 +711,6 @@ def test_found_plain_and_json_escaped():
     assert verify._found(once, q) and verify._found(twice, q)  # JSON-escaped, and escaped twice
     assert verify._found(json.dumps({"t": q["value"]}, ensure_ascii=False), q)
     assert not verify._found('gate "7" cafe', q)
-    p = {"key": "name", "label": "full name", "type": "PERSON", "value": "Lena Park"}
-    assert verify._found("call Park later", p)  # part of the name
-    assert not verify._found("[PERSON_0a1b2c3d] booked", p)
-    card = {"key": "card", "label": "card", "type": "CREDIT_CARD", "value": "4111 1111 1111 1111"}
-    assert not verify._found("[CREDIT_CARD_41111111]", card)
-    assert verify._found("card 4111 1111 1111 1111", card)
 
 
 # ---------------------------------------------------------------------------
@@ -535,6 +735,9 @@ class _SilentGliner:
     def predict_entities(self, text, labels, threshold=0.5, flat_ner=True):
         return []
 
+    def batch_predict_entities(self, texts, labels, threshold=0.5, flat_ner=True):
+        return [[] for _ in texts]
+
 
 @pytest.mark.engine
 def test_real_presidio_with_silent_gliner_fails(isolated, monkeypatch):
@@ -543,10 +746,14 @@ def test_real_presidio_with_silent_gliner_fails(isolated, monkeypatch):
 
     cfg = {**load_config(), "accuracy": "high", "backend": "local"}
     eng = LocalEngine(cfg, gliner=GlinerDetector(cfg, model=_SilentGliner()))
-    result = verify.run(cfg, engine=eng)
+    try:
+        result = verify.run(cfg, engine=eng)
+    except BlockedError:  # the engine's own positive control at load caught it first: also correct
+        return
     assert result["passed"] is False
-    assert all(r["proxied"]["leaked"]["address"] for r in result["requests"])
-    assert not any(r["proxied"]["leaked"][k] for r in result["requests"] for k in STANDARD_KEYS)
+    for r in result["requests"]:
+        assert r["proxied"]["values"]["address"] == "leak"
+        assert all(r["proxied"]["values"][k] == "clean" for k in STANDARD_KEYS)
 
 
 @pytest.mark.gliner

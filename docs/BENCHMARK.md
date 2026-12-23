@@ -162,14 +162,26 @@ up masked:
 - **FP per clean doc**: detections in documents with no labelled PII, divided by the number of those documents.
 - **Latency**: wall time of `core.detect` per document, p50 and p95, after one warm-up call.
 
-`presidio_pii.bench.format_report(results)` prints a Markdown table comparing runs.
+`presidio_pii.bench.format_report(results)` prints a Markdown table comparing runs. Column headings are
+just the accuracy mode (`standard`, `high`; the split is added when runs use different splits). The engine
+details for each column (backend, spaCy and GLiNER model, GLiNER threshold, package versions) are read from
+the engine itself and listed under the table. With the `http` backend the server's models and versions are
+shown as `unknown (remote)` unless the server reports them.
+
+### What the scores cover
+
+The benchmark scores the **command-line and app settings**: `core.detect` with the top-level config
+(`blocked_entity_types`, `min_scores`, `allow_list`). Proxy and API (gateway) mode additionally skip the
+types in `gateway.skip_entity_types`, by default company names and dates (`ORGANIZATION`, `DATE_TIME`), so
+in proxy and API mode the `ORGANIZATION` row does not apply (those values are deliberately left as they
+are), and the `ORGANIZATION` and `DATE_TIME` false positives in the tables do not occur there.
 
 ## Results: standard mode
 
 `LocalEngine` with the default config (backend `local`, no preset, `en_core_web_lg`), scored through
 `core.detect` on 2026-12-23. Windows 11, Python 3.12, one Intel laptop CPU; latency depends on the machine.
 
-| metric | local (en_core_web_lg) standard (dev) | local (en_core_web_lg) standard (test) |
+| metric | standard (dev) | standard (test) |
 |---|---|---|
 | documents (clean) | 120 (35) | 232 (64) |
 | **entities fully masked** | **73.8%** (391/530) | **71.0%** (683/962) |
@@ -190,7 +202,9 @@ up masked:
 | false positives per clean doc | 4.54 | 4.39 |
 | top false-positive types | DATE_TIME 67, ORGANIZATION 53, US_DRIVER_LICENSE 16 | DATE_TIME 152, ORGANIZATION 72, PERSON 21 |
 | latency p50 / p95 (ms) | 42.33 / 119.55 | 30.63 / 67.65 |
-| presidio-pii / analyzer / spaCy model | 2.0.0 / 2.2.366 / en_core_web_lg 3.8.0 | 2.0.0 / 2.2.366 / en_core_web_lg 3.8.0 |
+
+- standard (dev): local (en_core_web_lg; accuracy standard); backend local; spaCy en_core_web_lg 3.8.0; presidio-pii 2.0.0, presidio-analyzer 2.2.366; dev split
+- standard (test): local (en_core_web_lg; accuracy standard); backend local; spaCy en_core_web_lg 3.8.0; presidio-pii 2.0.0, presidio-analyzer 2.2.366; test split
 
 How to read it:
 
@@ -208,6 +222,14 @@ How to read it:
   `LOCATION`). Over-masking costs readability, not privacy.
 
 No text or labels were changed after any detector was run on the data.
+
+## Results: standard versus high accuracy (test split)
+
+The same command-line settings, once in standard mode and once in high accuracy mode (Presidio plus the
+pinned GLiNER model), on the held-out test split. The `ORGANIZATION` row does not apply to proxy and API
+mode (see "What the scores cover").
+
+<!-- held-out results -->
 
 ## Known weaknesses of the data set
 
