@@ -2,6 +2,28 @@
   "language": "en",
   "spacy_model": "en_core_web_lg",
   "backend": "auto",
+  "accuracy": "standard",
+  "gliner": {
+    "model": "urchade/gliner_multi_pii-v1",
+    "revision": "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d",
+    "encoder": "microsoft/mdeberta-v3-base",
+    "encoder_revision": "a0484667b22365f84929a935b5e50a51f71f159d",
+    "threshold": 0.3,
+    "window_words": 192,
+    "overlap_words": 48,
+    "labels": {
+      "person": "PERSON",
+      "phone number": "PHONE_NUMBER",
+      "email": "EMAIL_ADDRESS",
+      "street address": "STREET_ADDRESS",
+      "city": "LOCATION",
+      "company name": "ORGANIZATION",
+      "boat name": "VESSEL_NAME",
+      "access code": "ACCESS_CODE",
+      "credit card number": "CREDIT_CARD",
+      "social security number": "US_SSN"
+    }
+  },
   "analyzer_url": "http://127.0.0.1:5002",
   "anonymizer_url": "http://127.0.0.1:5001",
   "mapping_ttl_hours": 168,

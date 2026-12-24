@@ -1,0 +1,547 @@
+@@@ id=dev-061 kind=sms trade=electrical lang=en
+hey this is {{PERSON|Keisha Barnes}} the breaker in the garage keeps tripping every time the dryer runs. im at {{STREET_ADDRESS|2218 W Aldergrove Ave}} {{LOCATION|Mesa}}, garage keypad is {{ACCESS_CODE|4417}} if nobody home. can u come thurs?? {{PHONE_NUMBER|480 555 0133}} is my cell
+
+@@@ id=dev-062 kind=invoice trade=roofing lang=en
+INVOICE #R-24-1187
+Date: 11/14/2026          Terms: Net 15
+Bill to: ______________________  (see work order WO-5512)
+Job: tear-off and re-roof, detached garage
+
+ 1. GAF Timberline HDZ shingles, Charcoal   22 sq @ $138.00    $3,036.00
+ 2. GAF FeltBuster synthetic underlayment    6 rolls @ $96.50   $579.00
+ 3. Ice & water shield, valleys              3 rolls @ $112.00  $336.00
+ 4. Drip edge, 10'                           18 pcs @ $9.75     $175.50
+ 5. Cobra ridge vent, 4'                     9 pcs @ $21.40     $192.60
+ 6. Dumpster, 20 yd (2 days)                                    $485.00
+ 7. Labor, tear-off + install                                   $4,200.00
+
+Subtotal                                    $9,004.10
+Tax (materials only, 8.6%)                  $371.44
+Total                                       $9,375.54
+Deposit rec'd 10/30 (card ending 4444)     -$3,000.00
+BALANCE DUE                                 $6,375.54
+
+10-yr workmanship warranty. ROC #331207. EIN 86-1234567.
+Thank you for your business!
+
+@@@ id=dev-063 kind=email trade=property_mgmt lang=en
+Subject: Unit 4C move-out inspection - deposit itemization
+
+Hi Ms. {{PERSON|Adaeze Igwe}},
+
+Thank you for returning the keys on November 30. I completed the move-out walkthrough at {{STREET_ADDRESS|1940 NE Larchmont Ave Unit 4C}}, {{LOCATION|Portland}}, OR 97211 on December 2 and compared it against your move-in checklist from 2024.
+
+Deductions from your $1,600 security deposit:
+- Carpet stain, bedroom 2 (spot treatment): $85.00
+- Missing blind slats, living room (2 blinds): $46.00
+- Unreturned mailbox key / lock change: $35.00
+
+Total deductions: $166.00
+Refund due to you: $1,434.00
+
+Normal wear (nail holes, minor scuffs) was not charged. The owner, Mr. {{PERSON|Fitzgerald}}, has approved the itemization, and the refund check will be mailed to your forwarding address within 21 days as required by Oregon law. If you'd like to dispute any item, just reply with photos and I'll review them.
+
+Best regards,
+{{PERSON|Bartosz Jankowski}}
+Leasing & Turnover | {{ORGANIZATION|Copperleaf Property Management}}
+{{PHONE_NUMBER|(503) 555-0118}} | {{EMAIL_ADDRESS|bjankowski@example.com}}
+
+@@@ id=dev-064 kind=crm_note trade=pest lang=en
+Acct 30882 - {{PERSON|Fadi Khoury}}. Quarterly perimeter, {{LOCATION|Arcadia}} lot w/ big citrus. Scorpions in master bath again, 3rd callback since Aug. Sprayed Demand CS + dusted weep holes w/ Delta Dust. Recommend sealing gap under slider (quoted $120). Wife ({{PERSON|Layla}}) prefers texts {{PHONE_NUMBER|602.555.0149}}. Dog in yard - call before opening side gate. Next svc Feb 9. -JD
+
+@@@ id=dev-065 kind=chat trade=bakery lang=en
+can you make this sound more professional? sending it to a customer who's upset about her order
+
+Hi {{PERSON|Gwen}}, so sorry about the cake saturday. the fondant cracked in the heat on the drive from our kitchen out to {{ORGANIZATION|Larkhaven Event Barn}} in {{LOCATION|Gilbert}} and we should have used the cooler van, thats on us. we'll refund the $85 delivery fee and give you 20% off your next order. hope the party was still great - {{PERSON|Imani}} @ {{ORGANIZATION|Butter & Bloom Bakeshop}}
+
+@@@ id=dev-066 kind=json trade=marine lang=en
+{"invoice_id": "DYS-2026-0412", "merchant": "{{ORGANIZATION|Driftline Yacht Services}}", "customer": {"name": "{{PERSON|Declan Keane}}", "email": "{{EMAIL_ADDRESS|d.keane.sails@example.com}}", "phone": "{{PHONE_NUMBER|+1 206 555 0172}}"}, "vessel": {"name": "{{VESSEL_NAME|Kittiwake}}", "make": "Catalina 34 MkII", "hull_id": "CTYH4512C898", "marina": "{{LOCATION|Elliott Bay Moorage}}", "slip": "F-22"}, "line_items": [{"sku": "WINT-34", "desc": "Winterize Yanmar 3YM30 + fresh water system", "qty": 1, "price": 640.0}, {"sku": "IMP-500", "desc": "Raw water impeller kit 128990-42070", "qty": 1, "price": 58.5}, {"sku": "LAB", "desc": "Labor (hrs)", "qty": 8, "price": 142.69}], "payment": {"method": "card", "card_number": "{{CREDIT_CARD|5555555555554444}}", "exp": "09/29", "amount": 1840.02, "currency": "USD"}, "status": "paid"}
+
+@@@ id=dev-067 kind=work_order trade=cleaning lang=en
+WORK ORDER WO-7781 - Move-out deep clean
+Scheduled: Tuesday 12/8, 9:00a-3:00p     Crew size: 3
+Property: 3 bd / 2 ba townhouse, approx 1,450 sq ft
+Access: key in lockbox, combo provided by property manager day-of (do NOT write it on this sheet)
+
+[ ] Inside oven (self-clean broken - hand scrub only)
+[ ] Inside fridge + freezer, pull out and clean behind
+[ ] Cabinets inside/out, wipe hinges
+[ ] Baseboards, door frames, switch plates
+[ ] Tubs/showers - descale glass
+[ ] Windows interior + tracks
+[ ] Garage sweep
+
+Supplies: Bona hardwood cleaner, Bar Keepers Friend, Magic Erasers x12, Swiffer refills
+Tenant left boxes in garage - photograph, do not toss.
+Rate $55/hr per cleaner, est. 15 labor hrs. Ref PO 220-4471.
+
+@@@ id=dev-068 kind=voicemail trade=grooming lang=en
+Transcript (0:41): Hi, um, this is {{PERSON|Lovelie Cadet}}, I'm calling about my goldendoodle's appointment Friday at ten, I need to push it to the afternoon if you have anything open. Also she got a little nicked by the ear last time so maybe ask {{PERSON|Joy}} to do her again, {{PERSON|Joy}} was great with her. My number is {{PHONE_NUMBER|480-555-0127}}, again that's {{PHONE_NUMBER|480-555-0127}}. Okay thanks, bye.
+
+@@@ id=dev-069 kind=sms trade=solar lang=es-en
+hola buenas, soy {{PERSON|Esperanza Delgado}}, los paneles no estan produciendo nada desde el lunes, la app de Enphase dice 0 kWh. vivo en {{STREET_ADDRESS|7302 S Kingfisher Ct}} en {{LOCATION|Chandler}}. me puede mandar a alguien this week? mi hijo {{PERSON|Fernando}} habla ingles si necesitan, su cel es {{PHONE_NUMBER|4805550158}}
+
+@@@ id=dev-070 kind=estimate trade=moving lang=en
+{{ORGANIZATION|Ironwood Movers LLC}} - BINDING ESTIMATE #M-1093
+USDOT 3318804 | MC 1129045
+
+Prepared for: {{PERSON|Brigid Lynch}}
+Email: {{EMAIL_ADDRESS|brigid.l@example.com}}
+Origin: {{STREET_ADDRESS|5120 E Calloway St}}, {{LOCATION|Tucson}}, AZ 85712
+Destination: {{STREET_ADDRESS|880 Ivy Glen Ln Apt 214}}, {{LOCATION|Denver}}, CO 80218
+Move date: January 22, 2027 (delivery window Jan 25-27)
+
+Est. weight: 7,200 lbs (2 BR + office)
+Linehaul                          $4,310.00
+Fuel surcharge (14%)              $603.40
+Packing - kitchen & books         $680.00
+Boxes/materials (est.)            $215.00
+Long carry, destination (75 ft)   $120.00
+Valuation, full replacement       $295.00
+TOTAL                             $6,223.40
+
+Deposit to book: $500. Estimator: {{PERSON|Lamar Ellison}}
+
+@@@ id=dev-071 kind=call_note trade=bookkeeping lang=en
+Call w/ {{PERSON|Hank Ellsworth}} ({{ORGANIZATION|Ellsworth Roofing & Gutter}}) 12/2, ~20 min. getting 1099s ready, has two subs who never sent W-9s. got one over the phone: {{PERSON|Jalen Booker}}, SSN {{US_SSN|987-65-4321}}, sole prop, paid approx $14,200 this yr. other sub is {{PERSON|Grzegorz}} ("{{PERSON|Greg}}"), has an EIN, {{PERSON|Hank}} will text it. told him no more SSNs over the phone, sending the secure upload link going forward. {{PERSON|Hank}}'s EIN on file 88-4410029. Jan 31 deadline. cell {{PHONE_NUMBER|(602) 555-0104}}
+
+@@@ id=dev-072 kind=sms trade=roofing lang=en
+Hi, this is your roofing crew - running about 40 min late, supplier truck with the Owens Corning bundles got held up at the yard. New ETA 8:45. Job #4471. Reply STOP to opt out.
+
+@@@ id=dev-073 kind=email trade=marine lang=en
+From: {{PERSON|Kirsten Holm}} <{{EMAIL_ADDRESS|kirsten.holm@example.com}}>
+To: {{ORGANIZATION|Lighthouse Canvas & Marine}}
+Subject: s/v {{VESSEL_NAME|Halcyon}} - dodger quote + haul-out timing
+
+Hello,
+
+We spoke briefly at the boat show in October. Our boat is s/v {{VESSEL_NAME|Halcyon}}, a 38' Hans Christian, moored at {{LOCATION|Gull Harbor Marina}} in {{LOCATION|Tacoma}}. The dodger is original (2007) and the windows have gone cloudy; the bimini is fine but the zippers are shot.
+
+Could you quote a new dodger in Sunbrella Pacific Blue with Strataglass windows, and replace the bimini zippers? We haul out the week of March 8, so ideally you could pattern before then.
+
+My husband {{PERSON|Lars}} is usually at the boat on weekends if you need access. Best number is {{PHONE_NUMBER|206.555.0161}}.
+
+Thanks,
+{{PERSON|Kirsten}}
+
+@@@ id=dev-074 kind=invoice trade=electrical lang=en
+{{ORGANIZATION|Brightline Electric LLC}}
+ROC 298114 | {{PHONE_NUMBER|602-555-0110}}
+
+INVOICE 10-4471            Date: 12/11/2026
+
+BILL TO:
+{{ORGANIZATION|Fern & Flour Café}}
+Attn: {{PERSON|Kavya Desai}}
+{{STREET_ADDRESS|3015 N Dunmore St Suite 110}}
+{{LOCATION|Phoenix}}, AZ 85016
+
+Description                                         Qty    Amount
+200A panel upgrade, Square D QO, w/ permit           1    $2,850.00
+Dedicated 30A circuit - commercial espresso machine  1      $410.00
+Replace 4 recessed cans w/ Halo LED retrofit         4      $236.00
+After-hours labor premium                            1      $175.00
+
+Subtotal                                                  $3,671.00
+Permit fee (pass-through)                                   $148.00
+TOTAL                                                     $3,819.00
+Paid 12/11 - Visa ending 1117. Balance $0.00
+
+@@@ id=dev-075 kind=crm_note trade=grooming lang=es-en
+Cliente: Sra. {{PERSON|Graciela Lara}} - 2 perros (shih tzu y poodle mini). Siempre pide corte teddy bear, NO rasurar la cara. Pagó cash $130. La poodle muerde when you touch back paws, use muzzle. Llamar a {{PHONE_NUMBER|(480) 555-0192}} un día antes. Vive en {{LOCATION|Gilbert}}, mobile van ok en el driveway. Groomer: {{PERSON|Analyn}}
+
+@@@ id=dev-076 kind=json trade=pest lang=en
+{"booking_id": "BK-00918", "service": "Termite inspection (WDO) + report", "scheduled": "2027-01-11T08:30:00-07:00", "duration_min": 90, "tech_id": "T-14", "property": {"type": "single_family", "sqft": 2180, "year_built": 1998}, "products": [{"name": "Termidor SC", "epa_reg": "7969-210", "qty_oz": 0}, {"name": "Advance Termite Bait Station", "qty": 0}], "price": {"inspection": 95.0, "report": 0, "tax": 0}, "status": "confirmed", "source": "Square Appointments", "notes": "Homeowner will leave side gate unlocked. Realtor requested report by Wednesday."}
+
+@@@ id=dev-077 kind=chat trade=property_mgmt lang=en
+Summarize this tenant thread into 3 bullet points for the owner pls
+
+---
+Tenant ({{PERSON|Aaliyah Dawson}}, {{STREET_ADDRESS|412 Fennel Way}} in {{LOCATION|Gresham}}): water heater leaking since sunday, towels everywhere
+Me: sending {{ORGANIZATION|Alder Creek Plumbing}} tomorrow AM
+{{PERSON|Aaliyah}}: ok but I work 7-3, can they come after?
+Me: plumber {{PERSON|Efren}} says 3:30 works, he'll call from {{PHONE_NUMBER|503-555-0145}} when he's on the way
+{{PERSON|Aaliyah}}: fine. also the garage door opener died too lol
+Me: noted, will add to the work order
+---
+
+Owner is {{PERSON|Jakub Kaczmarek}}, he lives out of state so keep it short and mention the water heater is 14 yrs old (Bradford White, 40 gal).
+
+@@@ id=dev-078 kind=work_order trade=electrical lang=en
+WO #E-5530 | {{ORGANIZATION|Amperage Bros Electric}}
+Customer: {{PERSON|Babajide Adeyemi}}
+Site: {{STREET_ADDRESS|9907 E Birchwood Dr}}, {{LOCATION|Scottsdale}}
+Community gate: {{ACCESS_CODE|*1985#}}
+Alarm: keypad left of garage door, disarm {{ACCESS_CODE|0714}}
+
+Scope:
+- Install 6 LED wafer lights, family room (customer supplied, 6")
+- Replace kitchen GFCI (Leviton GFNT1)
+- Troubleshoot dead circuit #14 - bedroom 3 outlets
+- Add Lutron Caseta dimmer PD-6WCL on dining fixture
+
+Est. 4 hrs. Tech: {{PERSON|Cedric Lyle}}
+
+@@@ id=dev-079 kind=call_note trade=cleaning lang=es-en
+Llamó Doña {{PERSON|Celia Henríquez}}, quiere limpieza profunda before her daughter's baby shower, sábado 19. Casa grande, 4 recámaras, 3 baños. Le dije $320 + $40 por ventanas. Vive en {{STREET_ADDRESS|618 Juniper Ridge Dr}}, {{LOCATION|Tempe}}. Mandar a {{PERSON|Ligaya}} y {{PERSON|Benito}}, llegar 8am. She pays by Zelle. Su email {{EMAIL_ADDRESS|celiahenriquez62@example.com}} para el recibo.
+
+@@@ id=dev-080 kind=estimate trade=solar lang=en
+PROPOSAL #SP-2207 - Grid-tied PV system
+Prepared for: the homeowner (name withheld until signed agreement)
+
+System size: 8.4 kW DC
+Modules: 21 x REC Alpha Pure-R 400W
+Inverters: Enphase IQ8M-72-2-US microinverters x 21
+Monitoring: IQ Gateway, cellular modem
+Racking: IronRidge XR100 rail, FlashFoot2 mounts
+Roof: comp shingle, south + west planes, 22 deg pitch
+
+Est. annual production: 13,900 kWh (offset ~104%)
+Gross price: $26,880.00
+Federal tax credit (30%): -$8,064.00
+Net cost: $18,816.00
+Est. payback: 7.8 years
+
+Proposal valid 30 days. Price assumes no main panel upgrade; if required, add $2,400.
+
+@@@ id=dev-081 kind=sms trade=marine lang=en
+yo its {{PERSON|Chidi}} from the yard. {{VESSEL_NAME|Low Tide Lark}} is back in the water, bottom paint looks sick. shes on the end tie at {{LOCATION|Cormorant Cove Marina}} dock C, keys w the harbormaster. invoice coming from {{EMAIL_ADDRESS|yard.office@example.com}}
+
+@@@ id=dev-082 kind=email trade=bakery lang=en
+Subject: January standing order - croissants & morning buns
+
+Hi {{PERSON|Ishaan}},
+
+Confirming the standing wholesale order for {{ORGANIZATION|Ember & Oak Coffee}} starting Monday, January 4:
+
+Mon / Wed / Fri
+- 4 dozen butter croissants
+- 2 dozen morning buns (orange-cardamom)
+- 1 dozen almond croissants
+
+Delivery by 6:15 AM to the back door at {{STREET_ADDRESS|2240 SE Hawthorne Blvd}}, {{LOCATION|Portland}}. Invoices go out weekly through QuickBooks, net 30, and we'll charge the card on file for any same-day add-ons.
+
+Holiday note: we're closed Jan 1, so the Friday delivery that week moves to Saturday.
+
+Thanks so much,
+{{PERSON|Folake Ajayi}}
+Owner, {{ORGANIZATION|Abundant Crumb Bakery}}
+{{PHONE_NUMBER|503 555 0137}}
+
+@@@ id=dev-083 kind=invoice trade=bookkeeping lang=en
+INVOICE 2026-11-08
+Period: November 2026
+Bill to: [client name per engagement letter]
+
+Bank & credit card reconciliation (3 accounts)          $225.00
+Payroll processing - Gusto, 6 employees, 2 runs         $180.00
+Sales tax filing - AZ TPT (monthly)                      $75.00
+Catch-up categorization, 4.5 hrs @ $65                  $292.50
+                                                     ----------
+TOTAL DUE                                               $772.50
+
+Due December 15. Pay by ACH (instructions on file) or card - 3% card fee applies.
+Reminder: 1099 prep starts in January. Upload vendor W-9s through the portal, never by email.
+
+@@@ id=dev-084 kind=voicemail trade=roofing lang=en
+Voicemail from {{PHONE_NUMBER|+1 (206) 555-0115}} - Thu 2:14 PM
+"Hey, this is {{PERSON|Eamon Doyle}} over at {{ORGANIZATION|Juniper Hollow HOA}}. We had that windstorm Tuesday night and I've got three units missing shingles on the north side of building 7. The board approved emergency repairs up to five grand. Any chance you can get someone out to {{LOCATION|Bellevue}} tomorrow? Call me back or email {{EMAIL_ADDRESS|board.juniperhollow@example.com}}. Thanks."
+
+@@@ id=dev-085 kind=json trade=moving lang=en
+{"order": "IM-55102", "status": "deposit_paid", "company": "{{ORGANIZATION|Ironwood Movers LLC}}", "customer": {"first": "{{PERSON|Hala}}", "last": "{{PERSON|Darwish}}", "phone": "{{PHONE_NUMBER|206-555-0189}}", "email": "{{EMAIL_ADDRESS|hala.darwish@example.com}}"}, "pickup": {"street": "{{STREET_ADDRESS|1155 Linnet Loop}}", "city": "{{LOCATION|Seattle}}", "state": "WA", "zip": "98117"}, "dropoff": {"street": "{{STREET_ADDRESS|73 Garnet Way Unit 9}}", "city": "{{LOCATION|Bellevue}}", "state": "WA", "zip": "98004"}, "crew": 3, "truck": "26ft", "date": "2027-02-06", "deposit": {"amount": 250, "card": "{{CREDIT_CARD|6011 1111 1111 1117}}"}}
+
+@@@ id=dev-086 kind=chat trade=cleaning lang=en
+Can you turn this into a checklist for my new hires? Make it sound friendly, not bossy.
+
+- strip beds + start laundry first thing
+- kitchen: degrease hood filters, wipe inside microwave, fridge exterior only unless they booked the add-on
+- bathrooms: spray tubs first and let it dwell 10 min, pumice stone on hard water rings (NOT on fiberglass)
+- floors last, vacuum before mop, never steam mop laminate
+- before/after photos of every room, upload to the Jobber visit
+- if the client isn't home, lock up and text the office
+- don't move anything on nightstands or desks
+
+@@@ id=dev-087 kind=crm_note trade=solar lang=en
+Lead #L-3381 | {{PERSON|Ji-woo Kang}} | {{LOCATION|Gilbert}} | referred by neighbor Mrs. {{PERSON|Albright}}
+Summer bill ~$310/mo. Roof from 2009, needs eval before quoting. Wants battery (Powerwall 3?) for outages. HOA is {{ORGANIZATION|Desert Bloom Ranch HOA}} - need architectural approval, 30-day review. Site visit Tue 1/12 10am. {{EMAIL_ADDRESS|jiwoo.kang@example.com}}
+
+@@@ id=dev-088 kind=sms trade=pest lang=es-en
+buenas tardes, tengo cucarachas en la cocina otra vez 😩 the little brown ones. el ultimo tratamiento fue en octubre. puede venir el señor {{PERSON|Héctor}}? soy {{PERSON|Isabel Leyva}}, vivo en {{STREET_ADDRESS|3340 W Elm Crest Ct apt 12}}, {{LOCATION|Mesa}}. el codigo del porton es {{ACCESS_CODE|5150}}
+
+@@@ id=dev-089 kind=work_order trade=marine lang=en
+WORK ORDER #DYS-WO-2290 - {{ORGANIZATION|Driftline Yacht Services}}
+Vessel: M/Y "{{VESSEL_NAME|Brightwater}}" 72' Hatteras
+Owner: {{PERSON|Arjun Joshi}}
+Captain: {{PERSON|Luz Cárdenas}} | {{PHONE_NUMBER|206 555 0123}} | {{EMAIL_ADDRESS|capt.luzc@example.com}}
+Location: {{LOCATION|Elliott Bay Moorage}}, dock gate code {{ACCESS_CODE|7731}}
+
+Complaint: salon AC blowing warm, high-pressure fault on unit 2.
+Equipment: Dometic Cruisair 16K BTU, S/N 4410-22871; raw water pump March PML-500
+Tasks:
+1. Clean raw water strainer + backflush condenser coil
+2. Check pump output (gpm) and seacock
+3. Pressure check, R-410A
+4. Replace thermostat if fault persists (SMX II)
+
+Tech: {{PERSON|Kelechi Anyanwu}}    Est. 3.5 hrs @ $165
+
+@@@ id=dev-090 kind=email trade=roofing lang=en
+Subject: Re: shingle color options & warranty
+
+Hi there,
+
+Thanks for the questions after our visit. A quick summary so you can compare:
+
+1. GAF Timberline HDZ - colors you liked: Weathered Wood, Charcoal. With the System Plus warranty, manufacturer coverage is 50 years non-prorated for 10.
+2. Owens Corning Duration - colors: Driftwood, Estate Gray. Comparable warranty with the Preferred Protection upgrade.
+
+Pricing is the same for both: $485 per square installed, 26 squares, plus a $295 permit fee. Our earliest opening is the second week of February, weather permitting.
+
+Let us know which way you're leaning and we'll send the contract.
+
+- The office team
+
+@@@ id=dev-091 kind=call_note trade=property_mgmt lang=en
+spoke w/ owner {{PERSON|Fabienne Joseph}} re vacancy at {{STREET_ADDRESS|2671 Brookline Ter}}, {{LOCATION|Beaverton}}. ok to drop rent to $1,895 if not leased by 1/15. lockbox on the hose bib, code {{ACCESS_CODE|3-9-0-6}} - showings only, change after lease signs. showing agent {{PERSON|Kelechi}} has the fob. {{PERSON|Fabienne}} is in Haiti until Jan 6, reach her on WhatsApp {{PHONE_NUMBER|+1 503 555 0176}}. neighbor says smoke detector chirping, send handyman this week.
+
+@@@ id=dev-092 kind=estimate trade=grooming lang=en
+GROOMING ESTIMATE - large breed, double coat
+
+Bath & blow-out ............................ $65
+De-shed treatment (FURminator) ............. $25
+Nail grind ................................. $15
+Sanitary trim .............................. $10
+Matting surcharge (est., up to 30 min) ..... $20-40
+Teeth brushing add-on ...................... $8
+
+Estimated total: $143-$163
+Est. time 3 hrs, pickup by 5:30 PM.
+Price may change if coat condition differs at drop-off. Current rabies certificate required.
+
+@@@ id=dev-093 kind=json trade=bookkeeping lang=en
+{"form": "new_hire_onboarding", "employer": "{{ORGANIZATION|Kestrel Cleaning Co}}.", "employer_ein": "91-2203348", "employee": {"legal_name": "{{PERSON|Ketly Bazile}}", "ssn": "{{US_SSN|987-65-4322}}", "address": "{{STREET_ADDRESS|4408 S Ironbark St}}", "city": "{{LOCATION|Tacoma}}", "state": "WA", "start_date": "2027-01-04", "pay_rate": 21.5, "filing_status": "single", "allowances": 0, "direct_deposit": {"last4": "0921", "type": "checking"}}, "emergency_contact": {"name": "{{PERSON|Guerline Lafleur}}", "relationship": "sister", "phone": "{{PHONE_NUMBER|206-555-0150}}"}, "i9_verified": false}
+
+@@@ id=dev-094 kind=sms trade=cleaning lang=en
+hiii its {{PERSON|kat}} 🙃 can ur girls come at 1 instead of 11 tmrw?? i left the door code on the note but its {{ACCESS_CODE|8820}} just in case. wifi is {{ACCESS_CODE|lemonbars22}} if they want music lol
+
+@@@ id=dev-095 kind=invoice trade=marine lang=en
+{{ORGANIZATION|Lighthouse Canvas & Marine}}
+{{EMAIL_ADDRESS|orders.lighthousecanvas@example.com}}
+
+Invoice #LCM-0877                 Date: 03/02/2027
+Bill to: {{PERSON|Kirsten Holm}}
+Vessel: s/v {{VESSEL_NAME|Halcyon}}, Hans Christian 38T
+Moorage: {{LOCATION|Gull Harbor Marina}}
+
+New dodger, Sunbrella Pacific Blue #4626        $3,980.00
+Strataglass windows (3), 40 gauge                 $860.00
+Bimini zipper replacement, YKK #10 (2)            $240.00
+Patterning trip                                   $150.00
+Subtotal                                        $5,230.00
+Sales tax 10.1%                                   $528.23
+TOTAL                                           $5,758.23
+50% deposit paid 01/14                         -$2,615.00
+Balance charged to card on file {{CREDIT_CARD|5555 5555 5555 4444}}: $3,143.23
+
+@@@ id=dev-096 kind=chat trade=electrical lang=en
+what size wire do I need for a 50 amp EV charger, run is about 85 feet in conduit? Panel is a Siemens 200A, charger is a ChargePoint Home Flex hardwired at 48A. I was thinking 6 AWG THHN copper but voltage drop worries me at that length. Also does 2023 NEC 625.54 require GFCI if it's hardwired instead of plugged into a 14-50? Give me a short explanation I can hand the homeowner too.
+
+@@@ id=dev-097 kind=voicemail trade=property_mgmt lang=es-en
+Mensaje de voz, 9:52 AM: "Hola, habla {{PERSON|Javier Ibarra}}, inquilino del {{STREET_ADDRESS|1588 Amberwood Cir Apt 7}} en {{LOCATION|Phoenix}}. La calefacción no sirve, the heater just blows cold air, ya van dos noches. La manager, la señorita {{PERSON|Carmela}}, me dijo que llamara a este número. Pueden entrar si no estoy, la clave del garaje es {{ACCESS_CODE|2468}}. Mi número es {{PHONE_NUMBER|602-555-0181}}. Gracias."
+
+@@@ id=dev-098 kind=crm_note trade=bakery lang=en
+Custom order #C-1142 - 3-tier wedding cake, serves 120. Tiers 6/9/12 in. Flavors: lemon chiffon w/ raspberry, almond, vanilla bean. Swiss meringue buttercream, semi-naked finish, fresh flowers from florist (confirm pesticide-free). Delivery Sat 2/13, set up by 3:00 PM. Deposit $250 rec'd via Square, balance $590 due 2 wks prior. Venue wants a nut-free statement - almond tier conflicts, flag to client.
+
+@@@ id=dev-099 kind=email trade=solar lang=en
+From: {{PERSON|Deepak Kulkarni}}
+To: {{EMAIL_ADDRESS|support@example.com}}
+Subject: Production dropped to zero on half my array
+
+Hello,
+
+Our system at {{STREET_ADDRESS|6150 W Heron Bay Dr}}, {{LOCATION|Boise}} was installed by {{ORGANIZATION|Helios Rooftop Solar}} in May 2024. Since about December 10 the Enlighten app shows 11 of 22 microinverters as "not reporting." The IQ Gateway (serial 122233445566) is online and the breaker in the combiner hasn't tripped.
+
+Is this covered under the 25-year workmanship warranty? We're home most afternoons.
+
+Regards,
+{{PERSON|Deepak}}
+{{PHONE_NUMBER|503.555.0129}}
+
+@@@ id=dev-100 kind=sms trade=moving lang=en
+moving guys r here but they cant get in the building lol. tell them buzzer {{ACCESS_CODE|0316}} then elevator to 4. its {{STREET_ADDRESS|201 Kestrel Ln #405}} on {{LOCATION|Capitol Hill}} -{{PERSON|Anh}}
+
+@@@ id=dev-101 kind=work_order trade=pest lang=en
+{{ORGANIZATION|Evergreen Bug Patrol}} - WO-P-2291 (commercial, monthly)
+Account: {{ORGANIZATION|Golden Hour Diner}}
+Contact: {{PERSON|Bilal Jaber}}, GM - {{EMAIL_ADDRESS|goldenhour.mgr@example.com}}
+Site: {{STREET_ADDRESS|7720 E Foxglove Rd}}, {{LOCATION|Lakewood}}
+
+Target: German cockroach, light activity behind dish station + under flat-top.
+Health inspection scheduled Friday - priority visit.
+Applied: Advion gel (cracks/crevices), Gentrol IGR point source x6
+Monitors: 14 glue boards, stations 1-14; activity at #3, #4, #9
+Recommendations: repair torn door sweep, rear exit; clear floor drain #2
+
+Tech: {{PERSON|Dong-hyun Lee}}   Time in 10:40 / out 11:55
+
+@@@ id=dev-102 kind=json trade=electrical lang=en
+{"job_type": "service_call", "category": "electrical", "panel": {"brand": "Square D", "model": "QO142M200", "amps": 200, "spaces": 42}, "findings": [{"circuit": 14, "issue": "loose neutral at bus", "severity": "high"}, {"circuit": 7, "issue": "double-tapped breaker", "severity": "medium"}], "parts_used": [{"part": "QO120", "desc": "20A single-pole breaker", "qty": 2, "unit_price": 11.48}, {"part": "GFNT1-W", "desc": "GFCI receptacle 15A", "qty": 1, "unit_price": 22.97}], "labor_hours": 1.75, "rate": 125, "permit_required": false, "customer_present": "homeowner", "signed": true, "invoice_ref": "INV-555-0142"}
+
+@@@ id=dev-103 kind=call_note trade=marine lang=en
+Call from {{PERSON|Jean-Claude Etienne}} 11:20. owns s/v {{VESSEL_NAME|Dulcinea}}, Cal 2-29, slip at {{LOCATION|Cormorant Cove Marina}} in {{LOCATION|Ballard}}. Atomic 4 overheating under load, fine at idle. says previous owner changed impeller in spring but no receipts. wants it diagnosed before saturday's race. quoted $145/hr diag, 2 hr min. prefers a call not text, {{PHONE_NUMBER|206.555.0144}}. assigned {{PERSON|Eun-ji Baek}} for thurs am.
+
+@@@ id=dev-104 kind=estimate trade=roofing lang=en
+{{ORGANIZATION|Cascade Ridge Roofing}}
+Estimate #CR-3318 | Valid 45 days
+
+Customer: Dr. {{PERSON|Anika Iyer}}
+Property: {{STREET_ADDRESS|10422 SE Dorrance Ave}}, {{LOCATION|Gresham}}, OR 97080
+Phone: {{PHONE_NUMBER|503-555-0106}}
+
+Option A - Moss treatment + repairs
+  Moss removal (soft wash) + zinc strips          $1,150
+  Replace ~40 damaged shingles                      $680
+  Reseal 3 pipe boots                               $210
+  Option A total                                  $2,040
+
+Option B - Full replacement
+  Malarkey Vista AR, 31 sq, incl. tear-off       $17,360
+  Ridge vent + new gutters (5" K-style, 140 lf)   $2,450
+  Option B total                                 $19,810
+
+Questions: {{EMAIL_ADDRESS|estimates.cascaderidge@example.com}}
+
+@@@ id=dev-105 kind=chat trade=bookkeeping lang=en
+help me reformat this credit application into a clean table for the supplier, keep every field:
+
+Business: {{ORGANIZATION|Granite Peak General Contractors}}
+Owner / personal guarantor: {{PERSON|Agnieszka Kowalczyk}}
+Owner SSN: {{US_SSN|987 65 4321}}
+Business EIN: 84-3317720
+Mailing: {{STREET_ADDRESS|PO Box 1843}}, {{LOCATION|Ogden}}, UT 84401
+Years in business: 11
+Annual revenue: approx $2.4M
+Requested limit: $25,000, net 30
+Trade refs: Ferguson, ABC Supply
+Owner phone: {{PHONE_NUMBER|(480) 555-0163}}
+Owner email: {{EMAIL_ADDRESS|agnieszka.k@example.com}}
+
+@@@ id=dev-106 kind=sms trade=grooming lang=en
+Reminder: your pup's spa day is tomorrow at 9:30 AM. Please arrive 5 min early and bring vaccine records if anything changed. Full groom $78, nail add-on $12. Reply C to confirm or R to reschedule.
+
+@@@ id=dev-107 kind=invoice trade=cleaning lang=es-en
+{{ORGANIZATION|La Brisa Cleaning Services}}
+FACTURA / INVOICE #LB-0419       Fecha: 12/18/2026
+
+Cliente: {{PERSON|Adriana Beltrán}}
+Dirección: {{STREET_ADDRESS|925 Greenleaf Pl}}, {{LOCATION|Tucson}}, AZ
+
+Limpieza profunda (deep clean) - 2 personas x 4 hrs     $280.00
+Interior de horno / inside oven                           $35.00
+Interior de refrigerador / inside fridge                  $30.00
+Descuento cliente frecuente (10%)                        -$34.50
+TOTAL                                                    $310.50
+
+Pago: Mastercard {{CREDIT_CARD|5555-5555-5555-4444}}, cobrado 12/18
+¡Gracias por su preferencia! - {{PERSON|Lupita}}
+
+@@@ id=dev-108 kind=email trade=pest lang=en
+Subject: Heat treatment prep - Building C, Dec 29
+
+Hello,
+
+This is {{PERSON|Ifeoma Chukwu}} with {{ORGANIZATION|Evergreen Bug Patrol}}. Following the inspection at {{ORGANIZATION|Beacon Point Condominium Association}} in {{LOCATION|Seattle}}, we confirmed bed bug activity in unit C-208 and are treating it plus the two adjacent units on Tuesday, December 29, 8:00 AM - 4:00 PM.
+
+Residents need to:
+- Remove pets, plants, candles, aerosol cans and medications
+- Leave beds made; do not bag clothing unless instructed
+- Plan to be out of the unit for the full day (heat reaches 135°F)
+
+Please forward this to the residents. Your community manager, Mr. {{PERSON|Haddad}}, already has the unit access schedule.
+
+Questions: {{EMAIL_ADDRESS|ifeoma.c@example.com}} or {{PHONE_NUMBER|(206) 555-0198}}.
+
+Thank you,
+{{PERSON|Ifeoma}}
+
+@@@ id=dev-109 kind=crm_note trade=moving lang=en
+Lead from Yelp: 2BR apt to storage unit, ~12 mi. 3rd floor walk-up, no elevator. Upright piano - piano board + 4 guys, $175 surcharge. Quoted 3 movers + 16' truck @ $159/hr, 3 hr min, + $1.20/mi. Flexible on date, wants a weekday late Jan. Follow up Monday; mark lost if no reply by 1/15.
+
+@@@ id=dev-110 kind=voicemail trade=solar lang=en
+VM 3:07 PM (1:12). "Hi, it's {{PERSON|Lakshmi Gopal}}, I'm calling about getting the panels cleaned? Our HOA, uh, {{ORGANIZATION|Fox Hollow Community Association}}, wants everything done before the spring walk-through. We're at {{STREET_ADDRESS|3381 E Jasmine Ct}} in {{LOCATION|Mesa}}, Jasmine like the flower. It's 24 panels, single story. You can call me at {{PHONE_NUMBER|480.555.0111}}. Thanks so much."
+
+@@@ id=dev-111 kind=json trade=property_mgmt lang=en
+{"listing_id": "STR-0093", "property_manager": "{{ORGANIZATION|Harborview Stays LLC}}", "host_contact": {"name": "{{PERSON|Joy Abad}}", "phone": "{{PHONE_NUMBER|2065550134}}", "email": "{{EMAIL_ADDRESS|joy.a.hosting@example.com}}"}, "address": "{{STREET_ADDRESS|5507 NW Leary Ln Unit 2}}", "neighborhood": "{{LOCATION|Ballard}}", "city": "{{LOCATION|Seattle}}", "checkin": {"time": "16:00", "door_code": "{{ACCESS_CODE|4091}}", "wifi_ssid": "STR0093-guest", "wifi_password": "{{ACCESS_CODE|saltwater!88}}"}, "cleaning_fee": 95, "damage_hold_card": "{{CREDIT_CARD|6011111111111117}}", "max_guests": 4}
+
+@@@ id=dev-112 kind=sms trade=handyman lang=en
+Got the parts - Moen 1222 cartridge and a Fluidmaster 400H fill valve. $41.37 total, receipt from Home Depot attached. I'll swing by after 2 to finish the bathroom. Labor same as quoted, $90.
+
+@@@ id=dev-113 kind=email trade=landscaping lang=en
+Subject: Irrigation repair - zone 4 leak
+
+Mr. and Mrs. {{PERSON|Hollis}},
+
+We checked the system at {{STREET_ADDRESS|4729 E Cedar Hollow Rd}} ({{LOCATION|Arcadia}}, {{LOCATION|Phoenix}}) this morning. The zone 4 valve on the citrus line is cracked at the bonnet, which is why the drip line runs constantly. The Rain Bird ESP-TM2 controller is fine.
+
+Repair: replace valve (Rain Bird DV 1"), flush line, add pressure regulator - $265 parts and labor. We can do it Friday unless you'd prefer the following Tuesday.
+
+Thank you,
+{{PERSON|Cristóbal Escobedo}}
+{{ORGANIZATION|Agave & Ash Landscapes}}
+{{PHONE_NUMBER|602 555 0153}} | {{EMAIL_ADDRESS|cris@example.com}}
+
+@@@ id=dev-114 kind=call_note trade=locksmith lang=en
+11:45p lockout - {{PERSON|DeShawn Coleman}}, locked out of {{STREET_ADDRESS|1302 Jessamine Ave Apt 6}}, {{LOCATION|Denver}}. verified ID, license addr matches. picked deadbolt, no damage. customer asked us to reprogram the Schlage keypad since his ex has the old code - new user code {{ACCESS_CODE|271828}}. after-hours fee $95 + $65 reprogram, paid Square card ending 4444. callback # is still his AZ cell {{PHONE_NUMBER|602-555-0170}}.
+
+@@@ id=dev-115 kind=work_order trade=appliance lang=en
+WO-A-8810
+Unit: Samsung RF28R7351SG French door refrigerator, S/N 0B4K4BAN100392F
+Complaint: ice maker not producing; fresh food section at 46°F
+Diagnosis: evaporator coil fully frosted, defrost heater reads OL (open). Ice maker assy fails test cycle.
+Parts ordered:
+  DA47-00243K defrost heater       $38.90
+  DA97-15217D ice maker assembly  $142.00
+Labor today: 1.5 hrs @ $110 = $165.00
+Return visit Thursday, 8-12 window. Parts warranty 90 days, labor 30 days.
+
+@@@ id=dev-116 kind=chat trade=roofing lang=es-en
+oye puedes traducir esto al inglés para mandárselo a la clienta? que suene profesional
+
+"Sra. {{PERSON|Aguilar}}, revisamos el techo de su casa en {{STREET_ADDRESS|8814 W Bellflower Dr}} en {{LOCATION|Tucson}}. Encontramos 3 tejas rotas y el underlayment está dañado cerca de la chimenea. El costo de la reparación es $1,450 y podemos empezar el lunes si nos confirma. Saludos, {{PERSON|Lalo}} - {{ORGANIZATION|Cielo Alto Roofing}}"
+
+@@@ id=dev-117 kind=invoice trade=detailing lang=en
+{{ORGANIZATION|Glossline Marine Detailing}}
+Invoice #GMD-1210 | Terms: due on receipt
+
+Customer: {{PERSON|Hyun Kim}} - {{EMAIL_ADDRESS|hkim.boats@example.com}}
+Vessel: "{{VESSEL_NAME|Easy Tiller}}" 42' Grand Banks Classic
+Location: {{LOCATION|Lakeview Yacht Basin}}, B dock
+
+Hull compound + wax (42 ft @ $28/ft)             $1,176.00
+Teak clean & brighten (Semco, natural)             $640.00
+Isinglass polish, flybridge enclosure              $180.00
+Stainless polish, rails + stanchions               $220.00
+Total                                            $2,216.00
+
+Paid in full 12/20 - card ending 1117. Thanks!
+
+@@@ id=dev-118 kind=sms trade=bakery lang=es-en
+hola! soy {{PERSON|Karla}}, quería encargar un pastel de tres leches para el bautizo de mi sobrina, como para 40 personas, el domingo 10. can I pick up el sábado en la tarde? y cuanto sería con fresas arriba? mi correo es {{EMAIL_ADDRESS|karla.bautizo26@example.com}} por si me mandan la cotización
+
+@@@ id=dev-119 kind=estimate trade=painting lang=en
+ESTIMATE #PNT-447 - Interior repaint, 3 bedrooms + hallway
+
+Walls: Sherwin-Williams Duration, SW 7015 Repose Gray, eggshell
+Trim/doors: Emerald Urethane, SW 7006 Extra White, semi-gloss
+Ceilings: flat white
+Prep: patch nail holes, caulk baseboards, stain-block primer on water mark (master closet ceiling)
+
+Gallons: walls 9, trim 2, ceilings 4
+Materials ......... $812.40
+Labor ............. $2,350.00
+TOTAL ............. $3,162.40
+
+50% deposit to schedule. Est. 3 days, Mon-Wed. Crew moves furniture; homeowner removes wall decor and valuables.
+
+@@@ id=dev-120 kind=crm_note trade=electrical lang=en
+{{ORGANIZATION|Lotus Lane Nail Spa}} - owner {{PERSON|Bao Huynh}}. strip center unit, {{STREET_ADDRESS|1820 W Kingsgate Rd Ste 104}}, {{LOCATION|Chandler}}. needs 2 dedicated 20A circuits for new pedicure chairs + bath exhaust fan on timer. landlord {{ORGANIZATION|Calloway Commercial Properties}} has to sign off first - contact {{PERSON|Linh}} there, {{EMAIL_ADDRESS|linh.dang@example.com}}. quoted $1,980 incl permit. f/u after Jan 3.

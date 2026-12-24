@@ -17,7 +17,7 @@ import threading
 from collections import OrderedDict
 
 from . import __version__
-from .config import data_dir
+from .config import accuracy_mode, data_dir
 from .core import restore_vault, scrub_text_vault
 from .errors import PiiError
 from .vault import Vault
@@ -85,6 +85,8 @@ class Scrubber:
             if hit is not None:
                 self._cache.move_to_end(key)
         if hit is not None:
+            # Served even while the engine is down: the cached value is already scrubbed. Uncached text
+            # still goes to the engine below and is blocked (BlockedError) if it is unavailable.
             self.stats["cache_hits"] += 1
             return hit[0], hit[1], 0
         if not engine_box:
@@ -153,6 +155,7 @@ class Scrubber:
         return out, total, sorted(unresolved)
 
     def status(self) -> dict:
-        return {"app": "presidio-pii", "version": __version__, "vault_entries": len(self.vault),
+        return {"app": "presidio-pii", "version": __version__, "accuracy": accuracy_mode(self.cfg),
+                "vault_entries": len(self.vault),
                 "skip_entity_types": (self.cfg.get("gateway") or {}).get("skip_entity_types", []),
                 **self.stats}

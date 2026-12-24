@@ -1,0 +1,621 @@
+@@@ id=test-001 kind=sms trade=hvac lang=en
+hey its {{PERSON|Marisol Quintero}} the ac at {{STREET_ADDRESS|8841 SW Mariposa Ct}} is making that grinding noise again, ur guy came tues and said it was fine?? can someone come b4 5 today. {{PHONE_NUMBER|786-555-0113}}
+
+@@@ id=test-002 kind=email trade=marine lang=en
+Subject: Re: Port side AC quote – M/Y "{{VESSEL_NAME|Night Heron}}"
+
+Capt. {{PERSON|Rolando Vásquez}},
+
+Thanks for walking {{PERSON|Nnamdi}} through the engine room yesterday at {{LOCATION|Rickenbacker Point Marina}}. As discussed, the 16,000 BTU Dometic unit serving the master stateroom on M/Y "{{VESSEL_NAME|Night Heron}}" (80' Sunseeker) has a seized raw water pump and a corroded condenser coil. Two options:
+
+1) Replace pump only (parts lead time about 3 days): $1,180.00
+2) Replace pump + condenser coil + new seawater strainer: $3,460.00
+
+Both include labor at our marine rate of $145/hr and a 90-day warranty. We can start Monday if the owner approves by Friday noon.
+
+Best regards,
+{{PERSON|Yesenia Ortega-Pratt}}
+Service Coordinator
+{{ORGANIZATION|Zephyr Yacht Services LLC}}
+{{PHONE_NUMBER|(305) 555-0172}} | {{EMAIL_ADDRESS|service.desk@example.com}}
+
+@@@ id=test-003 kind=chat trade=cleaning lang=es-en
+can you rewrite this mensaje so it sounds more professional? it's for a new Airbnb host:
+
+hola {{PERSON|Ricardo}}! soy {{PERSON|Mirlande}} de {{ORGANIZATION|Sol y Mar Cleaning}}, ya terminamos la limpieza en {{STREET_ADDRESS|1420 Ocean Dr Apt 1106}}, {{LOCATION|Miami Beach}}. dejamos las llaves en el lockbox, el code nuevo es {{ACCESS_CODE|0719}}. las toallas extra están en el closet del pasillo. the guest checks in at 4pm so todo listo. cualquier cosa me escribes 😊
+
+@@@ id=test-004 kind=invoice trade=pool lang=en
+INVOICE  #INV-20431
+Issued 12/02/2026       Due in 15 days
+Bill to: Homeowner (account on file)
+Service address: see account
+
+Qty  Item                                         Unit      Total
+1    Pentair IntelliChlor IC40 salt cell          $689.00   $689.00
+2    Pentair 154856 O-ring kit                    $12.50    $25.00
+1    Hayward DE filter grid set DEX2420BC         $164.00   $164.00
+3    Labor (hrs)                                  $95.00    $285.00
+40   Pool salt (lb bags)                          $7.25     $290.00
+
+Subtotal                                                    $1,453.00
+Sales tax 7%                                                $101.71
+Total                                                       $1,554.71
+
+Paid: Visa card ending 1111, auth 555019
+Federal EIN 59-3381204
+Thank you for your business! Questions? Reply to this invoice.
+
+@@@ id=test-005 kind=crm_note trade=auto lang=en
+Cust: {{PERSON|Tomasz Wójcik}} | 2019 Honda Pilot EX-L, VIN ends 4417 | brakes grinding front L | quoted pads+rotors $468 | approved by phone | cb {{PHONE_NUMBER|(305) 555-0147}} | drops car Thurs 8am, lives in {{LOCATION|Doral}}, needs ride to work (shuttle?)
+
+@@@ id=test-006 kind=json trade=catering lang=en
+{
+  "booking_id": "BK-77310",
+  "source": "event-form",
+  "client": {
+    "name": "{{PERSON|Priya Ramaswamy}}",
+    "email": "{{EMAIL_ADDRESS|priya.r.events@example.com}}",
+    "phone": "{{PHONE_NUMBER|+1 786 555 0164}}",
+    "company": "{{ORGANIZATION|Wavecrest Dental Group}}"
+  },
+  "event": {
+    "type": "office holiday lunch",
+    "date": "2027-01-08",
+    "guests": 45,
+    "venue_address": "{{STREET_ADDRESS|2250 Ponce de Leon Blvd Suite 300}}",
+    "city": "{{LOCATION|Coral Gables}}",
+    "state": "FL",
+    "zip": "33134"
+  },
+  "menu": ["mojo pork", "arroz con gandules", "vegetarian paella", "tres leches"],
+  "deposit_due": 350.00,
+  "caterer": "{{ORGANIZATION|Pimienta Catering Co}}"
+}
+
+@@@ id=test-007 kind=voicemail trade=handyman lang=es-en
+Hi, buenas tardes, this is {{PERSON|Osvaldo Reyes}}, I'm calling about the puerta del garage, la que no cierra bien, you guys fixed it like en septiembre and now it's doing the same thing otra vez. Estoy en {{LOCATION|Hialeah}}, {{STREET_ADDRESS|935 W Sabal Palm Rd}}. Si no estoy, el código del garage es {{ACCESS_CODE|4482}}. Llámame al {{PHONE_NUMBER|305 555 0131}}, después de las tres mejor. Gracias.
+
+@@@ id=test-008 kind=sms trade=hvac lang=en
+Reminder: your AC tune-up is Thursday between 9-11am. Tech will check the Trane 4TTR6036 condenser and swap your 20x25x1 filter. Text back 1 to lock it in or 2 to pick another day. $89 diagnostic fee waived with the maintenance plan.
+
+@@@ id=test-009 kind=work_order trade=marine lang=en
+WORK ORDER WO-3318
+Vessel: s/v {{VESSEL_NAME|Osprey Lady}} — 42' Beneteau Oceanis
+Location: {{LOCATION|Seabreeze Basin Marina}}, dock C, slip 14
+Owner: {{PERSON|Siobhan Walsh}}  cell {{PHONE_NUMBER|786.555.0129}}
+Dock gate code: {{ACCESS_CODE|2741}}
+Scope:
+- Wash & wax topsides, Collinite 885
+- Teak deck clean + brightener (2-part)
+- Hull below rub rail, compound/polish
+- Clean & condition cockpit cushions
+Crew: {{PERSON|Thanh}} + {{PERSON|Malik}}
+Est. hours: 14
+Notes: owner away until Jan 5, keys with dockmaster.
+
+@@@ id=test-010 kind=call_note trade=property_mgmt lang=es-en
+call w/ tenant {{PERSON|Yasmin Rahal}} 2:40pm — dice que el techo del baño está goteando otra vez, cree que es del vecino de arriba. She's at {{STREET_ADDRESS|7600 Westwood Ave Apt 4C}}, {{LOCATION|Kendall}}. le dije que mandamos al plomero mañana AM, she wants a text before they come {{PHONE_NUMBER|3055550142}}. owner is {{ORGANIZATION|Monarch Bay Holdings LLC}}, need to cc Mr. {{PERSON|Navarro}} on the invoice
+
+@@@ id=test-011 kind=estimate trade=roofing lang=en
+{{ORGANIZATION|Ridgeline Roofing & Sheet Metal}}
+ESTIMATE  E-2026-118
+Prepared for: {{PERSON|Wanda Pierre-Louis}}
+Property: {{STREET_ADDRESS|15022 SW Tamarind Ter}}, {{LOCATION|Kendall}}, FL 33196
+Phone: {{PHONE_NUMBER|(786) 555-0108}}
+
+Scope: tear-off and re-roof, approx. 24 squares
+- Remove existing 3-tab shingle down to deck ........ $2,880.00
+- Replace rotten plywood (allow 8 sheets @ $78) ..... $624.00
+- Peel & stick underlayment, full deck ............. $2,160.00
+- GAF Timberline HDZ shingles, Charcoal ............ $7,920.00
+- Ridge vent, drip edge, new pipe boots ............ $1,140.00
+- County permit + inspections ....................... $485.00
+                                       TOTAL  $15,209.00
+Valid 30 days. 50% deposit to schedule, balance on final inspection.
+Estimator: {{PERSON|Rahul Mehta}}
+
+@@@ id=test-012 kind=crm_note trade=pool lang=en
+Weekly svc. Salt system, Pentair IntelliChlor reading 2900 ppm, cell needs cleaning. Filter psi 22 (clean is 14). Heater not firing — homeowner wants quote on a new Raypak 266K. Dog in yard Tues/Thurs, use side gate. Next visit Wed.
+
+@@@ id=test-013 kind=email trade=bookkeeping lang=en
+Subject: W-9 for new sub
+
+Hi {{PERSON|Mei}},
+
+Attaching the W-9 info for the electrician we started using on the {{PERSON|Toussaint}} kitchen job. Can you set him up as a 1099 vendor in QuickBooks before Friday's payroll run?
+
+Name: {{PERSON|Raymond Sauveur}}
+DBA: {{ORGANIZATION|Sauveur Electric}}
+SSN: {{US_SSN|219-09-9999}}
+Mailing: {{STREET_ADDRESS|PO Box 66218}}, {{LOCATION|Miami}}, FL 33166
+Email: {{EMAIL_ADDRESS|rsauveur.elec@example.com}}
+
+He's a sole prop, no EIN. First invoice is $2,350 for rough-in.
+
+Thanks,
+{{PERSON|Usha}}
+{{ORGANIZATION|Mosaic Home Renovations}}
+
+@@@ id=test-014 kind=sms trade=marine lang=es-en
+oye {{PERSON|Pedro}} el {{VESSEL_NAME|Sirena}} llega a {{LOCATION|Watson Bay Marina}} el viernes, necesito el AC de la cabina funcionando antes del charter del sábado. el owner ya está bravo lol. call me {{PHONE_NUMBER|786-555-0190}} - capt {{PERSON|Zeke}}
+
+@@@ id=test-015 kind=estimate trade=painting lang=en
+ESTIMATE EST-0882
+Prepared for: Property owner
+Job: exterior repaint, 2-story CBS, approx. 3,100 sq ft
+Date: November 18, 2026
+
+1. Pressure wash all surfaces ........................ $450
+2. Patch stucco cracks, elastomeric caulk ............ $380
+3. Prime bare areas, Loxon masonry primer ............ $290
+4. Sherwin-Williams Duration, 2 coats body ......... $3,850
+5. Trim & fascia, SW Emerald semi-gloss .............. $920
+6. Doors (3) and garage door ......................... $340
+Total .............................................. $6,230
+
+Colors: SW 7036 Accessible Beige / SW 7006 Extra White
+Crew of 3, approx. 5 working days, weather permitting. 30% deposit, balance on completion.
+
+@@@ id=test-016 kind=chat trade=auto lang=en
+summarize this for me in like 3 bullet points, I need to forward to my manager:
+
+Customer {{PERSON|Shanice Moore}} came in Monday saying the check engine light came back on 2 days after we replaced the O2 sensor. {{PERSON|Victor}} scanned it, code P0420 now, catalytic converter efficiency. She's upset because she paid $386 last week and feels we should've caught it. Wants a call from the owner at {{PHONE_NUMBER|305-555-0156}}. Her husband {{PERSON|Terrence}} also emailed from {{EMAIL_ADDRESS|t.moore.home@example.com}} threatening a Google review. Car is a 2014 Nissan Altima, 141k miles.
+
+@@@ id=test-017 kind=invoice trade=hvac lang=en
+{{ORGANIZATION|Northwind Air Conditioning Inc}}.
+Invoice No. 10988        Date: 12/14/2026
+
+Bill To:
+{{ORGANIZATION|Seagrove Plaza Condominium Assn}}.
+Attn: {{PERSON|Mónica Salgado}}, Property Manager
+{{STREET_ADDRESS|4100 Royal Palm Ave}}
+{{LOCATION|Miami Beach}}, FL 33140
+
+Job Site:
+{{STREET_ADDRESS|4100 Royal Palm Ave Unit PH-2}}, {{LOCATION|Miami Beach}}
+
+Description                                    Amount
+Diagnose no-cool, Carrier 38MURA ductless     $165.00
+Replace fan motor, OEM part 50DK406130        $412.00
+R-410A, 3 lb @ $65                            $195.00
+Labor 2.5 hrs @ $110                          $275.00
+Subtotal                                    $1,047.00
+Tax                                            $73.29
+TOTAL DUE                                   $1,120.29
+
+Remit by check or ACH. Questions: {{EMAIL_ADDRESS|billing.nw@example.com}} / {{PHONE_NUMBER|305.555.0118}}
+
+@@@ id=test-018 kind=json trade=pest lang=en
+{
+  "event": "charge.succeeded",
+  "amount": 18900,
+  "currency": "usd",
+  "description": "Quarterly pest service - Q1 2027",
+  "merchant": "{{ORGANIZATION|Mantis Pest Control}}",
+  "customer": {
+    "name": "{{PERSON|Ngozi Okonkwo}}",
+    "email": "{{EMAIL_ADDRESS|ngozi.ok@example.com}}"
+  },
+  "payment_method": {
+    "type": "card",
+    "brand": "visa",
+    "number": "{{CREDIT_CARD|4111111111111111}}",
+    "exp": "09/29",
+    "last4": "1111"
+  },
+  "metadata": {
+    "service_address": "{{STREET_ADDRESS|3307 Wisteria Ter}}",
+    "city": "{{LOCATION|Plantation}}",
+    "tech": "{{PERSON|Quang Vo}}"
+  }
+}
+
+@@@ id=test-019 kind=work_order trade=appliance lang=en
+WORK ORDER #A-60217
+Appliance: GE Profile refrigerator PFE28KYNFS
+Serial: SR742119K
+Complaint: ice maker not dispensing, freezer at 14°F
+Found: failed fill valve, frosted evap coil
+Parts ordered: WR57X10051 water valve ($72.40), defrost heater WR51X10101 ($48.10), part # 555-0188-B door gasket ($31.00)
+Labor: 1.5 hr
+Return visit: Tuesday, window 1–3 pm
+Tenant to be home; property manager approved up to $400.
+
+@@@ id=test-020 kind=voicemail trade=pool lang=en
+yeah hi this message is for, um, the pool guy, this is {{PERSON|Xiomara Toledo}}, the water's gone like totally green since the rain on Sunday and we have a party Saturday, so if somebody can come shock it or whatever before then. I'm over in {{LOCATION|Pembroke Pines}}, the gate is unlocked. call me back at {{PHONE_NUMBER|786 555 0151}}, again {{PHONE_NUMBER|786 555 0151}}. thanks bye
+
+@@@ id=test-021 kind=crm_note trade=cleaning lang=es-en
+Cliente: Sra. {{PERSON|Valentina Ruiz}}
+Servicio: biweekly, jueves 9am
+Dirección: {{STREET_ADDRESS|10255 NW Okeechobee Rd}}, {{LOCATION|Hialeah}}
+Alarm code {{ACCESS_CODE|8053}}, la puerta de atrás se traba, empujar fuerte
+No usar bleach en el piso de madera!! solo Bona
+Tiene dos gatos, no dejarlos salir
+Pago: Zelle a {{EMAIL_ADDRESS|pagos.limpieza@example.com}}
+Last visit {{PERSON|Nadège}} dejó nota: necesitan más Swiffer pads.
+
+@@@ id=test-022 kind=email trade=marine lang=en
+From: {{EMAIL_ADDRESS|oscar.mendel@example.com}}
+To: {{EMAIL_ADDRESS|orders@example.com}}
+Subject: bimini + dodger for {{VESSEL_NAME|Wind Dancer}}
+
+Hi there,
+
+I've got a 2004 Catalina 34, s/v {{VESSEL_NAME|Wind Dancer}}, at {{LOCATION|Pelican Reach Marina}} in {{LOCATION|Hollywood}}. The dodger window is fogged and cracked and the bimini stitching is going. Looking for a quote on new Sunbrella in Pacific Blue, same frame. I'm on the boat most weekends, slip B-9, or reachable at {{PHONE_NUMBER|(786) 555-0137}}.
+
+Thanks,
+{{PERSON|Oscar Mendel}}
+
+@@@ id=test-023 kind=chat trade=bookkeeping lang=en
+turn this into a clean table with categories and a total, its for my accountant:
+
+Nov expenses
+quickbooks online 90
+square processing fees 412.18
+home depot 1204.55 (supplies)
+truck gas 386.40
+verizon 142.99
+liability insurance 318 monthly
+storage unit 165
+also Dec 1 paid the state sales tax 2,087.33 — can u put that separate
+
+@@@ id=test-024 kind=call_note trade=locksmith lang=en
+12/21 9:15p lockout call — {{PERSON|Mohammed Rashidi}} locked out of his condo at {{STREET_ADDRESS|650 West Ave Apt 2210}}, {{LOCATION|Miami Beach}}. building front desk closes at 9, he gave me the garage gate code {{ACCESS_CODE|1950}} to get in, said his fob is inside. Schlage deadbolt + knob, quoted $125 after hrs + $45 if he wants a rekey. paid cash. sent {{PERSON|Rafi}} at 9:40, done by 10:20. callback # {{PHONE_NUMBER|305-555-0103}}
+
+@@@ id=test-025 kind=sms trade=catering lang=en
+hi! this is {{PERSON|Yolanda}} w/ {{ORGANIZATION|Plantain & Pepper Kitchen}}, just confirming 60 empanadas + 2 trays of maduros for sat pickup at 11. balance $214. see u then!
+
+@@@ id=test-026 kind=invoice trade=marine lang=en
+{{ORGANIZATION|Mangrove Marine Climate}}
+INVOICE MMC-4471                       12/19/2026
+Vessel: M/Y "{{VESSEL_NAME|Reel Therapy}}" 62' Hatteras GT
+Bill to: {{ORGANIZATION|Seaflower Charters LLC}}, c/o Capt. {{PERSON|Nicolás Urrutia}}
+Location: {{LOCATION|Venetian Key Marina}}
+
+Cruisair 24K BTU chiller service, flush & descale ....... $1,350.00
+Replace March pump LC-3CP-MD ............................ $389.00
+Zinc anodes (4) ......................................... $64.00
+Refrigerant R-410A, 4 lb ................................ $260.00
+Labor 6 hr @ $135 ....................................... $810.00
+TOTAL ................................................. $2,873.00
+
+Payment: charged to card on file {{CREDIT_CARD|3714 496353 98431}} on 12/19/2026.
+Tech: {{PERSON|Wei Zhang}}
+
+@@@ id=test-027 kind=sms trade=auto lang=en
+Your 2018 Camry is ready for pickup. Oil change + front brake pads, total $412.60. We close at 6 on Saturday, keys at the counter. Reply STOP to opt out.
+
+@@@ id=test-028 kind=json trade=hvac lang=en
+{
+  "lead_id": 88213,
+  "created_at": "2026-12-20T14:02:11-05:00",
+  "source": "website",
+  "first_name": "{{PERSON|Seo-yeon}}",
+  "last_name": "{{PERSON|Park}}",
+  "phone": "{{PHONE_NUMBER|786-555-0177}}",
+  "email": "{{EMAIL_ADDRESS|sy.park@example.com}}",
+  "address": {
+    "line1": "{{STREET_ADDRESS|2731 Montego Ct}}",
+    "city": "{{LOCATION|Weston}}",
+    "state": "FL",
+    "postal_code": "33332"
+  },
+  "equipment": {"brand": "Lennox", "model": "XC21-036", "age_years": 11},
+  "message": "upstairs zone not cooling, thermostat says 81",
+  "assigned_to": "{{PERSON|Malik Thompson}}"
+}
+
+@@@ id=test-029 kind=work_order trade=handyman lang=es-en
+ORDEN DE TRABAJO #H-1092
+Cliente: {{PERSON|Teodoro Molina}}
+Tel: {{PHONE_NUMBER|(305) 555-0185}}
+Dirección: {{STREET_ADDRESS|3145 SW Zamora Ave}}, {{LOCATION|Little Havana}}
+Trabajos:
+1. Cambiar 3 ceiling fans (cliente ya compró los fans en Home Depot, Hunter 52")
+2. Arreglar la puerta del closet, sliding track
+3. Caulk bañera + tile repair
+4. Instalar grab bar en el shower (para su mamá)
+Materiales: aprox $85
+Precio: $640 labor
+Asignado a: {{PERSON|Wilfredo}}
+Nota: estacionar en la calle, el driveway es del vecino.
+
+@@@ id=test-030 kind=invoice trade=cleaning lang=en
+INVOICE #C-30077
+Service: Move-out deep clean
+Date of service: Saturday, December 12, 2026
+Bill to: Property management office (per work order)
+Access: tenant vacated, keys from office
+
+Kitchen degrease, oven + fridge interior ....... $145.00
+Bathrooms (2), descale + grout scrub ........... $120.00
+Carpet steam, 3 rooms .......................... $165.00
+Baseboards, blinds, ceiling fans ............... $90.00
+Wall spot cleaning ............................. $55.00
+Trash haul-off (2 loads) ....................... $70.00
+Total .......................................... $645.00
+
+Paid by card ending 1111 — Square receipt 7HQ2-555-0144
+Thank you!
+
+@@@ id=test-031 kind=email trade=cleaning lang=en
+Subject: new hire paperwork
+
+Hi {{PERSON|Mirela}},
+
+Here's what I have for the new cleaner starting Monday so you can get her into payroll (Gusto):
+
+Full name: {{PERSON|Rosa Nayeli Tapia}}
+SSN: {{US_SSN|987-65-4323}}
+DOB: 03/11/1994
+Address: {{STREET_ADDRESS|540 Palm Ave Apt 12}}, {{LOCATION|Hialeah}}, FL 33010
+Phone: {{PHONE_NUMBER|786.555.0122}}
+Rate: $16/hr, part time, Mon/Wed/Fri
+
+I-9 docs are in the shared drive. She'll ride with {{PERSON|Nadia}} the first two weeks.
+
+{{PERSON|Wendell}}
+Owner, {{ORGANIZATION|Spotless Tide Cleaning}}
+
+@@@ id=test-032 kind=chat trade=detailing lang=es-en
+ayúdame a escribir una respuesta a esta review, que suene profesional pero amable, in English:
+
+"Hired {{ORGANIZATION|Ultramar Detailing}} to ceramic coat our boat {{VESSEL_NAME|Serenata}} at {{LOCATION|Rickenbacker Point Marina}}. {{PERSON|Mateo}} was great but they left compound residue on the nonskid and nobody answered when I called. 3 stars." — {{PERSON|Pamela Sutherland}}
+
+contexto: sí fuimos el martes y {{PERSON|Mateo}} volvió el jueves a limpiar el nonskid gratis. su número es {{PHONE_NUMBER|305-555-0166}} si quieres poner que la llamamos. no menciones el precio ($2,400).
+
+@@@ id=test-033 kind=estimate trade=landscaping lang=en
+{{ORGANIZATION|Verdemar Landscaping}}
+Proposal #L-552 for {{ORGANIZATION|Willow Run HOA}}
+Attn: Board President {{PERSON|Raj Subramanian}}
+Common areas, {{LOCATION|Weston}}
+
+- Remove 14 declining queen palms at entrance ............ $4,900
+- Install 20 Montgomery palms, 10-12' clear trunk ........ $7,800
+- Re-sod Empire Zoysia, 6,500 sq ft ...................... $5,525
+- Irrigation: replace Rain Bird ESP-TM2 controller, add 2 zones ... $1,350
+- Red mulch, 40 yards .................................... $1,600
+Total: $21,175
+
+Pricing good through January 31. Questions: {{EMAIL_ADDRESS|bids.verdemar@example.com}}
+
+@@@ id=test-034 kind=call_note trade=hvac lang=en
+homeowner called re: Rheem water heater leaking at the T&P valve, 50 gal model XG50T06EC36U1, installed 2017 so prob out of tank warranty. told her $149 dispatch, waived if she approves the repair. she asked about tankless, said we'd quote a Rinnai RU199iN on site. booked Friday 1-3, she'll leave the side door open, no code needed
+
+@@@ id=test-035 kind=sms trade=pool lang=es-en
+hola {{PERSON|Wilmer}}, soy {{PERSON|Noemí}} de la casa en {{STREET_ADDRESS|780 Orchid Way}} en {{LOCATION|Davie}}. la bomba está haciendo un ruido raro desde ayer y el agua se ve cloudy. puedes pasar mañana? el gate code cambió, ahora es {{ACCESS_CODE|3390}}
+
+@@@ id=test-036 kind=voicemail trade=marine lang=en
+Hey, it's Capt. {{PERSON|Malcolm Rhodes}} on {{VESSEL_NAME|Mar Azul}}, the 58-foot Viking over at {{LOCATION|Sunrise Key Marina}}. The generator keeps tripping the AC breaker when we run all three zones, started right after you guys swapped the pump in November. Owner's flying in on the 30th so I need somebody out here Monday latest. My cell's {{PHONE_NUMBER|+1 305 555 0109}}. Thanks.
+
+@@@ id=test-037 kind=crm_note trade=solar lang=en
+Credit app – residential solar financing
+Applicant: {{PERSON|Patrice Okoye}} / co-applicant {{PERSON|Ndidi Okoye}}
+SSN (primary): {{US_SSN|219 09 9999}}
+Employer: {{ORGANIZATION|Riverbend Pediatrics PA}}, 6 yrs
+Home: {{STREET_ADDRESS|16820 SW Quail Run}}, {{LOCATION|Homestead}}
+System: 8.4 kW, 21 x REC 400W panels, Enphase IQ8+
+Loan: $27,400 / 25 yr @ 6.99% via lender portal — submitted 12/18, pending
+Notes: roof is 6 yrs old, no reroof needed. {{PERSON|Yusuf}} doing site survey Jan 4.
+
+@@@ id=test-038 kind=json trade=cleaning lang=en
+{
+  "job_id": "WO-55102",
+  "service": "Dryer vent cleaning",
+  "scheduled": "2027-01-14T09:00:00-05:00",
+  "duration_min": 90,
+  "price": "129.00",
+  "status": "confirmed",
+  "crew_size": 2,
+  "notes": "customer prefers text reminders, access through garage, bring 20 ft brush kit"
+}
+
+@@@ id=test-039 kind=invoice trade=detailing lang=en
+{{ORGANIZATION|Velvet Wax Mobile Detail}}
+Invoice 2026-0412
+Customer: {{PERSON|Mariana Echeverri}}
+Service location: {{STREET_ADDRESS|1015 Valencia Ave}}, {{LOCATION|Coral Gables}}
+
+2022 BMW X5 — full interior/exterior detail ...... $289
+Ceramic spray sealant ............................ $75
+Pet hair removal ................................. $40
+Headlight restoration ............................ $60
+Total ............................................ $464
+
+Paid by Visa {{CREDIT_CARD|4111-1111-1111-1111}} (read over phone, 12/09)
+Next maintenance wash recommended in 6 weeks. Text us at {{PHONE_NUMBER|786-555-0193}}.
+
+@@@ id=test-040 kind=chat trade=property_mgmt lang=en
+can you summarize this thread and pull out the action items?
+
+From: {{PERSON|Simone Vandermeer}} <{{EMAIL_ADDRESS|svandermeer@example.com}}>
+Subject: Unit 3 – AC + dishwasher
+The tenant in {{STREET_ADDRESS|2215 Tyler St Unit 3}}, {{LOCATION|Hollywood}} says the AC is short-cycling and the dishwasher leaks. Can we get both looked at this week? Owner ({{ORGANIZATION|Oakmont Rentals LLC}}) approved up to $600.
+
+From: {{PERSON|Marcus Obi}} <{{EMAIL_ADDRESS|marcus@example.com}}>
+I can send {{PERSON|Ty}} Thursday morning for the AC. Dishwasher is a Bosch SHX878, probably the door gasket, we'd need to order it. Is the tenant number still {{PHONE_NUMBER|(786) 555-0115}}?
+
+From: {{PERSON|Simone Vandermeer}}
+Yes, same number. Lockbox is {{ACCESS_CODE|8086}} if she's not home.
+
+@@@ id=test-041 kind=estimate trade=hvac lang=en
+SYSTEM REPLACEMENT ESTIMATE  Q-7740
+Prepared for: Homeowner
+Existing: 2009 split system, R-22, 3.5 ton
+
+Option A – Good
+Trane XR14 4TTR4042 condenser + matching air handler, 15.2 SEER2 ........ $8,450
+Option B – Better
+Trane XV18 variable speed + TAM9 air handler, 18 SEER2 ................ $12,900
+
+Both options include:
+- New copper line set (up to 25 ft), float switch, secondary drain pan
+- Honeywell T6 Pro thermostat
+- County permit and inspection ($385 value)
+- 10-yr parts / 2-yr labor warranty
+Possible utility rebate up to $300 on Option B. Financing: 0% for 18 months, approval required.
+Prices valid until January 15.
+
+@@@ id=test-042 kind=sms trade=handyman lang=en
+hey man its {{PERSON|Nico}} can u come fix the tv mount tmrw?? its sagging bad. im at work til 6 but my roomate {{PERSON|Tavo}} will be there. wifi is {{ACCESS_CODE|Mang0Tango!22}} if u need it for the smart lock thing lol. address same as last time
+
+@@@ id=test-043 kind=email trade=catering lang=es-en
+Asunto: Cotización boda {{PERSON|Quiñones}} / {{PERSON|Vélez}}
+
+Hola {{PERSON|Mercedes}},
+
+Thank you por contactarnos! Para la boda del 15 de mayo en {{LOCATION|Coral Gables}}, 120 invitados, te propongo:
+- Estación de lechón asado
+- Arroz congrí y yuca con mojo
+- Ensalada de aguacate
+- Mesa de postres (flan, tres leches, pastelitos de guayaba)
+
+Precio por persona: $48, más 18% service charge y tax. Incluye meseros por 5 horas.
+Para reservar la fecha necesitamos un depósito de $1,500. Puedes pagar por Square link o cheque.
+Cualquier pregunta, llámame al {{PHONE_NUMBER|305-555-0124}}.
+
+Un abrazo,
+{{PERSON|Paloma Uribe}}
+{{ORGANIZATION|Sazón de Mamá Events}}
+{{EMAIL_ADDRESS|paloma.events@example.com}}
+
+@@@ id=test-044 kind=work_order trade=marine lang=en
+WO# 7719 — YACHT AC
+Vessel: M/Y "{{VESSEL_NAME|Tranquila}}", 74' Azimut
+Berth: {{LOCATION|Vista Mar Marina}}, T-dock
+Captain: {{PERSON|Solomon Mensah}} {{PHONE_NUMBER|305.555.0161}}
+Crew contact: stew {{PERSON|Riya}} — {{EMAIL_ADDRESS|crew.tranquila@example.com}}
+Complaint: VIP stateroom blowing warm, salon unit high-pressure fault HP-1
+Equipment: Cruisair FCF12 self-contained, seawater pump March AC-5C-MD
+To do: check seawater flow, clean strainer, acid flush condenser, verify charge
+Parts on truck: pump seal kit, 3/4" hose, R-410A
+Assigned: {{PERSON|Wei}}, {{PERSON|Nnamdi}}
+
+@@@ id=test-045 kind=sms trade=cleaning lang=en
+Hi! Reminder that your deep clean is Monday, Dec 28 at 10am. Please add the lockbox code in the app before Sunday night, or let us know if someone will be home. Estimated 4 hrs, $260. Reply YES to confirm 🧽
+
+@@@ id=test-046 kind=call_note trade=pest lang=es-en
+llamó Doña {{PERSON|Ofelia Rosales}} — cucarachas en la cocina otra vez, dice que vio como 5 anoche. she's on the quarterly plan, last service Sept 30. quiere que vayan antes de Christmas porque tiene familia viniendo. vive en {{STREET_ADDRESS|2017 Montoya Dr}}, {{LOCATION|Hialeah}}. le dije miércoles entre 8-12, {{PERSON|Ulises}} tiene esa ruta. su hija {{PERSON|Yanet}} va a estar, número de la hija {{PHONE_NUMBER|786-555-0148}}. no cobrar, re-service under warranty
+
+@@@ id=test-047 kind=json trade=auto lang=en
+{
+  "payment": {
+    "id": "pmt_8KX2Q",
+    "status": "COMPLETED",
+    "amount_money": {"amount": 74512, "currency": "USD"},
+    "source_type": "CARD",
+    "card_details": {
+      "card": {
+        "card_brand": "AMERICAN_EXPRESS",
+        "number": "{{CREDIT_CARD|371449635398431}}",
+        "exp_month": 4,
+        "exp_year": 2028
+      },
+      "entry_method": "KEYED"
+    },
+    "buyer": {
+      "name": "{{PERSON|Rhea Fernandes}}",
+      "phone": "{{PHONE_NUMBER|+13055550176}}"
+    },
+    "location_name": "{{ORGANIZATION|Torque House Auto Repair}}",
+    "note": "RO 21944 - timing belt + water pump, 2015 Subaru Outback"
+  }
+}
+
+@@@ id=test-048 kind=crm_note trade=grooming lang=en
+Owner: {{PERSON|Nhu Tran}} | {{PHONE_NUMBER|(786) 555-0138}}
+Pet: Biscuit, mini goldendoodle, 22 lb, 3 yrs
+Last groom 11/14: teddy bear cut, #4 blade body, scissor face. Matted behind ears.
+Allergic to oatmeal shampoo — use hypoallergenic only.
+Nips during nail trim, muzzle ok.
+Owner works at {{ORGANIZATION|Mango Leaf Café}} in {{LOCATION|Wynwood}}, prefers pickup by 3.
+
+@@@ id=test-049 kind=crm_note trade=marine lang=en
+45' Viking convertible, twin CAT C18s. Owner rep will confirm haul-out date after New Year. Quoted bottom paint (Pettit Hydrocoat, 2 coats), running gear polish, new zincs, $6,850 incl. yard fees. Generator (Onan 21.5 kW) due for 500-hr service. Prefers invoices by email, pays by ACH.
+
+@@@ id=test-050 kind=estimate trade=pool lang=en
+ESTIMATE — Pool resurfacing
+From: {{ORGANIZATION|Riptide Pool & Spa}}
+Customer: {{PERSON|Yaw Owusu}}
+Address: {{STREET_ADDRESS|19410 NW Seagrape Ln}}, {{LOCATION|Pembroke Pines}}
+Email: {{EMAIL_ADDRESS|yowusu1980@example.com}}
+Pool 15x32, approx. 650 sq ft interior
+
+- Drain, acid wash, chip out loose plaster ............ $1,150
+- Diamond Brite quartz finish, Caribbean Blue ......... $6,900
+- New waterline tile, 6" porcelain, 94 lf ............. $2,180
+- Replace 2 lights w/ Pentair IntelliBrite LED ........ $1,420
+- Start-up chemicals & 30-day brushing ................ $395
+Total $12,045 — 40% deposit, financing available
+
+@@@ id=test-051 kind=voicemail trade=cleaning lang=es-en
+Hola, buenos días, es {{PERSON|Marta Zelaya}}, la office manager de {{ORGANIZATION|Torres & Varela CPA}}. Queríamos saber si pueden cambiar la limpieza de la oficina del viernes al sábado esta semana, because we have clients hasta tarde el viernes. La oficina es la misma, {{STREET_ADDRESS|1550 N Pine Island Rd Suite 210}} en {{LOCATION|Plantation}}. Me llaman al {{PHONE_NUMBER|305-555-0153}}, extensión 12. Gracias.
+
+@@@ id=test-052 kind=invoice trade=handyman lang=en
+INVOICE 1187
+Job: bathroom vanity swap + misc repairs
+Customer: on file
+
+Materials (Home Depot receipts attached):
+- Glacier Bay 36" vanity w/ top ......... $389.00
+- Moen faucet 6410BN .................... $119.00
+- Supply lines, P-trap, wax ring ........ $34.62
+- DAP silicone, shims ................... $12.88
+Labor:
+- Vanity removal/install, 4 hrs @ $75 ... $300.00
+- Rehang closet door, adjust strike ..... $60.00
+- Patch drywall (2 spots) ............... $85.00
+Total ................................. $1,000.50
+
+Payment due on receipt. Venmo, Zelle or check accepted. Thank you!
+
+@@@ id=test-053 kind=sms trade=detailing lang=en
+hey its {{PERSON|Odalys}} from {{ORGANIZATION|Ultramar Detailing}}, we're done on {{VESSEL_NAME|Zenith Blue}}, pics attached. teak came out real nice. invoice going to the mgmt co email, {{EMAIL_ADDRESS|ap.yachtmgmt@example.com}} right?
+
+@@@ id=test-054 kind=email trade=moving lang=en
+Subject: Moving date confirmed – Jan 9
+
+Hi Mr. {{PERSON|Sokolowski}},
+
+This confirms your local move on Saturday, January 9:
+Origin: {{STREET_ADDRESS|1247 Raleigh St}}, {{LOCATION|Hialeah}} (2nd floor, no elevator)
+Destination: {{STREET_ADDRESS|501 Oleander Ave Apt 8D}}, {{LOCATION|Fort Lauderdale}}
+Crew: 3 movers + 26' truck, arrival window 8–9 am
+Rate: $165/hr, 4 hr minimum, plus $95 travel fee
+
+Please ask the destination building to reserve the freight elevator. Their management office ({{ORGANIZATION|Shoreview Towers Management}}) needs our COI 48 hours ahead; we'll send it to {{EMAIL_ADDRESS|frontdesk.shoreview@example.com}} unless you tell us otherwise.
+
+Thank you,
+{{PERSON|Thuy Nguyen}}
+Dispatch, {{ORGANIZATION|Vanguard Movers LLC}}
+{{PHONE_NUMBER|786-555-0170}}
+
+@@@ id=test-055 kind=chat trade=hvac lang=en
+rewrite this so it sounds friendlier but still clear, its going to a customer by text:
+
+"Your unit's run capacitor failed (45/5 MFD). We replaced it with a Titan Pro. Your outdoor coil is also very dirty which makes the system work harder. Recommend coil cleaning $129. System is 12 yrs old, R-410A, holding charge fine for now. Invoice INV-55017 total $238 has been sent."
+
+@@@ id=test-056 kind=work_order trade=electrical lang=en
+SERVICE TICKET E-4410
+Site: {{STREET_ADDRESS|28750 SW Silver Palm Dr}}, {{LOCATION|Homestead}}
+Customer: tenant {{PERSON|Xochitl Ramírez}}  {{PHONE_NUMBER|(305) 555-0199}}
+Landlord: {{ORGANIZATION|Redwater Properties}} — approves up to $750
+Gate code {{ACCESS_CODE|0412}}
+Problem: half the house dead after the storm, GFCI won't reset, burning smell at panel
+Panel: Square D QO, 150A; suspect double-tap on a 20A breaker
+Electrician: {{PERSON|Viktor}}
+Notes: tenant uses a CPAP — priority call.
+
+@@@ id=test-057 kind=chat trade=catering lang=es-en
+necesito que me traduzcas esto al inglés para mandárselo a un cliente corporativo:
+
+Estimado Sr. {{PERSON|Montalvo}}: le confirmamos el catering para la reunión de {{ORGANIZATION|Puerto Nuevo Logistics}} el martes 12 de enero, 30 personas, almuerzo buffet (pollo a la plancha, arroz amarillo, plátanos maduros, ensalada). Llegamos a las 11:15 a {{STREET_ADDRESS|8000 Waterford Blvd Suite 400}}, {{LOCATION|Doral}}. El total es $780 más impuestos. Por favor confirme el número final de personas antes del viernes a {{EMAIL_ADDRESS|reservas.mesaplena@example.com}}. Atentamente, {{PERSON|Rosalba}} — {{ORGANIZATION|Mesa Plena Catering}}
+
+@@@ id=test-058 kind=work_order trade=pool lang=en
+Route sheet – Thursday
+Stop 7: residential, screened enclosure
+Equipment: Pentair WhisperFlo 1.5 HP, Clean & Clear Plus 420 cartridge, Jandy JXi 400 heater
+Readings: FC 1.2, pH 7.9, TA 90, CYA 70, salt n/a
+Added: 2 gal liquid chlorine, 1 qt muriatic
+Issues: pump lid o-ring leaking (part 355619), heater showing SF error. Leave note for homeowner, quote $185 for o-ring + diagnostic.
+Gate: use side entrance by the trash cans, homeowner says the code is in the app, not on the sheet.

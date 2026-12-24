@@ -67,6 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--preset", action="append", default=[],
                    help="add a recognizer preset: a bundled name (e.g. sea-cool) or a .json path; repeatable")
     p.add_argument("--backend", choices=["auto", "local", "http"], help="detection backend (default: auto)")
+    p.add_argument("--accuracy", choices=["standard", "high"],
+                   help="high adds the GLiNER model: catches more, runs slower (needs the 'accurate' extra)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("health", help="check that PII detection is working (exit 0 healthy, 2 blocked)")
@@ -118,6 +120,18 @@ def build_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("autostart", help="start the gateway service automatically at login")
     a.add_argument("action", choices=["enable", "disable", "status"])
 
+    m = sub.add_parser("models", help="download the model used by --accuracy high")
+    m.add_argument("action", choices=["download"])
+
+    b = sub.add_parser("bench", help="measure detection on the bundled fictional benchmark")
+    b.add_argument("--split", choices=["dev", "test"], default="test")
+    b.add_argument("--limit", type=int, help="only the first N documents")
+    b.add_argument("--compare", action="store_true", help="run both standard and high accuracy")
+    b.add_argument("--json", action="store_true", help="print raw results as JSON")
+
+    c = sub.add_parser("verify", help="leak test: show what an AI provider receives with and without the proxy")
+    c.add_argument("--json", action="store_true", help="print raw results as JSON")
+
     sub.add_parser("config", help="show effective settings and file locations")
     return p
 
@@ -127,6 +141,8 @@ def run(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         cfg = load_config(args.config, presets=args.preset)
+        if args.accuracy:
+            cfg["accuracy"] = args.accuracy
         if args.cmd == "health":
             try:
                 _emit(make_engine(cfg, args.backend).health())
@@ -207,6 +223,32 @@ def run(argv: list[str] | None = None) -> int:
 
             _emit(getattr(install, f"autostart_{args.action}")())
             return 0
+
+        if args.cmd == "models":
+            from .engine import download_models
+
+            _emit(download_models(cfg))
+            return 0
+
+        if args.cmd == "bench":
+            from . import bench
+
+            modes = ["standard", "high"] if args.compare else [cfg.get("accuracy", "standard")]
+            results = []
+            for mode in modes:
+                mcfg = {**cfg, "accuracy": mode}
+                # In-process by default: a running service may use different settings.
+                results.append(bench.run(mcfg, make_engine(mcfg, args.backend or "local"), split=args.split,
+                                         limit=args.limit))
+            _emit(results, None if args.json else bench.format_report(results))
+            return 0
+
+        if args.cmd == "verify":
+            from . import verify
+
+            result = verify.run(cfg, backend=args.backend or "local")
+            _emit(result, None if args.json else verify.format_report(result))
+            return 0 if result["passed"] else 1
 
         if args.cmd == "config":
             shown = {k: v for k, v in cfg.items() if k not in ("recognizers", "_sources")}

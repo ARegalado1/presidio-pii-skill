@@ -1,6 +1,6 @@
 {
   "name": "presidio-pii",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Local, fail-closed PII protection for AI agents. Scrubs customer data (names, phones, emails, addresses, credit cards, SSNs) before it reaches any AI model and restores it afterwards. Runs Microsoft Presidio in-process (no Docker); includes a CLI, desktop app, scrub API and an LLM proxy for OpenAI, Anthropic and compatible gateways.",
   "author": "Albert Regalado",
   "license": "MIT",

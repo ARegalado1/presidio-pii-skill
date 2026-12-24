@@ -32,6 +32,39 @@ presidio-pii-app                                                    # desktop wi
 
 Each session ID keeps its own token map, so tokens stay consistent within one job. By default, `restore` deletes the map. Exit code `2` always means blocked (the engine is unavailable).
 
+## See what leaks
+
+```bash
+presidio-pii verify      # no API key needed
+```
+
+This starts a fake AI provider on your computer, sends it the same requests directly and through the proxy, and shows which planted values it received each way. It exits `0` on a pass and `1` on a leak. A pass covers those planted values only. It does not prove that everything in your own text will be caught. It uses your own settings and lists any that weaken protection.
+
+## High accuracy (optional)
+
+Standard mode is fast, but it often misses street addresses, company names, boat names and access codes. High accuracy runs the [GLiNER](https://huggingface.co/urchade/gliner_multi_pii-v1) model next to Presidio and hides anything either one finds, except detections of types your settings ignore. By default, company-name (`ORGANIZATION`) and date (`DATE_TIME`) detections are ignored in proxy and API mode (`gateway.skip_entity_types`), and URL detections are ignored everywhere (`blocked_entity_types`). So the proxy does not hide company names unless you change `gateway.skip_entity_types`. Ignored text can still be hidden when a detection of another type, such as a person or an email address, overlaps it.
+
+```bash
+uv tool install "presidio-pii[accurate] @ git+https://github.com/ARegalado1/presidio-pii-skill"
+presidio-pii models download                       # about 1.2 GB, once; works offline afterwards
+presidio-pii --accuracy high scrub demo --file estimate.pdf --text-only
+```
+
+To make it the default, set `"accuracy": "high"` in your config or `PRESIDIO_PII_ACCURACY=high`. If the model is missing, the data is blocked. It never falls back to standard mode silently.
+
+Results on our 232 held-out fictional small-business documents, using command-line settings:
+
+| Fully hidden | Standard | High accuracy |
+|---|---|---|
+| All labelled details | 71.0% | 93.5% |
+| People | 82.0% | 95.4% |
+| Street addresses | 11.9% | 96.3% |
+| Company names | 61.3% | 83.9% |
+| Access codes | 40.0% | 74.3% |
+| Typical time per document | 0.02 s | 0.37 s |
+
+We wrote this test data ourselves, so treat the numbers as a guide, not a guarantee. High accuracy also hides more ordinary words, and used about 3 GB of memory on a 10,000-character document. Full results and limits are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 ## Ways to use it
 
 | Use | Command | Fits |
@@ -98,6 +131,8 @@ To start the gateway at login, run `presidio-pii autostart enable`. This uses th
 | Key | Default | Meaning |
 |---|---|---|
 | `backend` | `auto` | `local` = in-process engine. `http` = Presidio containers at `analyzer_url`. `auto` = containers if they answer, otherwise local. |
+| `accuracy` | `standard` | `high` adds GLiNER (see above) |
+| `gliner.threshold` | `0.3` | Lower catches more and hides more ordinary words |
 | `min_scores` | PERSON 0.80, LOCATION 0.80, PHONE 0.40, EMAIL 0.70 | Per-type confidence thresholds |
 | `blocked_entity_types` | `["URL"]` | Types that are never scrubbed |
 | `allow_list` | `[]` | Exact strings or regexes that are never scrubbed |
@@ -122,6 +157,7 @@ The code is plain Python with no framework. The proxy and the Hermes plugin use 
 ## Known limits
 
 - Presidio is statistical. It misses some names and flags some non-names. Tune it with `min_scores`, `allow_list` and recognizers.
+- Hidden text is not anonymous. The surrounding text can still identify someone.
 - Text inside images, audio and file attachments is not scrubbed.
 - Only what leaves the machine is scrubbed. Your local history and files keep the real values.
 - Session maps and the gateway vault contain raw PII. They stay in your user data directory (`presidio-pii config` shows where). Never commit or share them.

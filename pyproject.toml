@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "presidio-pii"
-version = "2.0.0"
+version = "2.1.0"
 description = "Local, fail-closed PII scrubbing and restoring for AI workflows, built on Microsoft Presidio."
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,17 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+# High-accuracy mode (Presidio + GLiNER). torch>=2.6 loads .bin weights with weights_only=True;
+# torch 2.9+ breaks transformers 4.x (torch.jit.script missing).
+accurate = [
+  "gliner>=0.2.30,<0.3",
+  "torch>=2.6,<2.9",
+  "transformers>=4.51.3,<5",
+  "huggingface_hub>=0.25,<1",
+  "protobuf>=3.20",
+  "sentencepiece>=0.2",
+  "tiktoken>=0.7",
+]
 
 [project.scripts]
 presidio-pii = "presidio_pii.cli:main"
@@ -40,4 +51,7 @@ packages = ["src/presidio_pii"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["engine: needs the real Presidio engine and spaCy model"]
+markers = [
+  "engine: needs the real Presidio engine and spaCy model",
+  "gliner: needs the accurate extra and the downloaded GLiNER model (skips otherwise)",
+]

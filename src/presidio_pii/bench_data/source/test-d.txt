@@ -1,0 +1,486 @@
+@@@ id=test-175 kind=sms trade=hvac lang=en
+heyy this is {{PERSON|Yolanda Tran}} the furnace is doing that clicking thing again and then nothing comes out. im at {{STREET_ADDRESS|2214 Wolcott Ave Apt 2R}} {{LOCATION|Chicago}}. side door code is {{ACCESS_CODE|3359}} if im still at work can u come tmrw before 3
+
+@@@ id=test-176 kind=email trade=appliance lang=en
+Subject: Re: Bosch dishwasher SHPM88Z75N - error E24
+
+Hi {{PERSON|Marisol}},
+
+Thanks for sending the photos. On that model an E24 almost always means the drain hose is kinked or the filter at the bottom of the tub is packed. If you already cleaned the filter and it still throws the code, it is worth a visit.
+
+Our tech {{PERSON|Ruben Nwosu}} will be in {{LOCATION|Oak Park}} on Thursday and can come between 10 and 12. The diagnostic is $89 and we waive it if you go ahead with the repair. Can you confirm we should still come to {{STREET_ADDRESS|618 Wenonah Ave}}?
+
+Best,
+{{PERSON|Theo Marchetti}}
+Service Coordinator | {{ORGANIZATION|Prairie State Appliance Repair}}
+{{PHONE_NUMBER|(312) 555-0148}} | {{EMAIL_ADDRESS|theo.m@example.com}}
+
+@@@ id=test-177 kind=chat trade=cleaning lang=en
+pls clean this up so it doesnt sound rude? its going to a client
+
+"hi {{PERSON|Ngozi}} we finished the move out clean at {{STREET_ADDRESS|4410 N Sheridan Rd Unit 1204}} today. oven took an extra hour bc of the grease so its $40 more than the quote, sorry. left the keys with the front desk guy and reset the alarm back to {{ACCESS_CODE|9902}} like u asked. let me know if the building needs anything else before the walkthrough
+- {{PERSON|Wendy}}, {{ORGANIZATION|Sparrow & Sage Cleaning}}"
+
+@@@ id=test-178 kind=invoice trade=flooring lang=en
+INVOICE #FL-20418
+Date: March 4, 2026          Due: March 19, 2026 (Net 15)
+Work Order: WO-5512-B
+
+BILL TO: Homeowner (see work order)
+
+QTY    DESCRIPTION                                   UNIT      AMOUNT
+612    Shaw Floorte Pro LVP, color "Sunday Oak"      $3.89     $2,380.68
+612    Install labor, floating, per sq ft            $2.25     $1,377.00
+6      Transition strips, T-mold                     $18.50      $111.00
+1      Haul-away of old carpet and pad               $175.00     $175.00
+1      Floor leveling compound, 2 bags               $64.00       $64.00
+
+                                           Subtotal:  $4,107.68
+                                           Tax 7.5% (materials only): $178.55
+                                           TOTAL:     $4,286.23
+                                           Deposit received:  -$1,500.00
+                                           BALANCE DUE: $2,786.23
+
+Paid deposit by card ending 5556 on Feb 20.
+EIN 47-3829110. 1-year workmanship warranty from date of completion.
+
+@@@ id=test-179 kind=call_note trade=property_mgmt lang=en
+called back Mrs. {{PERSON|Okonkwo}} re leak under kitchen sink, unit is {{STREET_ADDRESS|3318 S Morgan St Apt 1}} in {{LOCATION|Pilsen}}, she says its been dripping since friday and the landlord {{ORGANIZATION|Vega Realty Group}} hasnt answered 2 emails, bucket is full every morning, asked if we can just come and bill them, told her we need the owners ok first, left vm for owner, her callback {{PHONE_NUMBER|312.555.0163}}, if owner ok's it send {{PERSON|Maurice}} after 2
+
+@@@ id=test-180 kind=sms trade=cleaning lang=es-en
+hola soy {{PERSON|Xiomara Peña}} 🙂 can you guys venir el sabado en vez del viernes?? mi suegra llega el domingo y la casa esta un desastre jaja. same address {{STREET_ADDRESS|905 Valencia Dr}} en {{LOCATION|Metairie}}. el codigo del garage es {{ACCESS_CODE|4419}}
+
+@@@ id=test-181 kind=invoice trade=auto lang=en
+{{ORGANIZATION|Riverside Torque Auto Repair}}
+{{STREET_ADDRESS|7720 Olentangy River Rd}}, {{LOCATION|Columbus}}, OH 43235
+Ph {{PHONE_NUMBER|614-555-0112}}
+
+INVOICE 30871        RO# 55621        Date 10/07/2026
+Customer: {{PERSON|Samuel Oyelaran}}
+Vehicle: 2017 Honda CR-V EX   Mileage in: 88,412
+Tech: {{PERSON|Viet}}
+
+Labor  Front brake pads & rotors R&R        1.6 hr   $216.00
+Parts  Pad set D1089                                  $62.40
+Parts  Rotor x2 #31455                               $139.90
+Labor  Cabin filter                         0.2 hr    $27.00
+Parts  Cabin filter CF10285                           $18.75
+Shop supplies                                         $14.50
+                                    Subtotal         $478.55
+                                    Tax 7.5%          $16.76
+                                    TOTAL            $495.31
+PAID by Visa x5556 (approval 004417)
+
+@@@ id=test-182 kind=sms trade=hvac lang=en
+Reminder: your spring AC tune-up is booked for Tuesday 4/14 between 8-10am. Text YES to keep the slot or call us to move it. Filter size on file: 16x25x1. Ref #A-0555-0142
+
+@@@ id=test-183 kind=crm_note trade=handyman lang=en
+Cust: {{PERSON|Marcus Pruitt}} | {{PHONE_NUMBER|6155550177}} | {{STREET_ADDRESS|1402 Shelby Ave}}, {{LOCATION|Nashville}}
+- 3 interior doors to rehang (sticking, house settled)
+- grab bars x2 hall bath, wants brushed nickel
+- wife {{PERSON|Tamsin}} home after 4 most days
+- big friendly dog, dont let out front
+- lockbox on back gate {{ACCESS_CODE|0626}}
+quoted 4 hrs + materials, approved by text 11/3
+
+@@@ id=test-184 kind=json trade=catering lang=en
+{"booking_id": "CTR-88213", "event_date": "2026-05-16", "event_type": "wedding reception", "client": {"name": "{{PERSON|Simone Watanabe}}", "email": "{{EMAIL_ADDRESS|simone.w@example.com}}", "phone": "{{PHONE_NUMBER|+1 615 555 0131}}"}, "venue": {"name": "{{ORGANIZATION|Riverstone Hall}}", "address": "{{STREET_ADDRESS|210 Mallory Station Rd}}", "city": "{{LOCATION|Franklin}}", "state": "TN"}, "guests": 120, "menu": ["smoked brisket", "mac and cheese", "collard greens", "peach cobbler"], "deposit_paid": 500.0, "balance_due": 4180.0, "caterer": "{{ORGANIZATION|Saffron & Smoke Catering}}"}
+
+@@@ id=test-185 kind=work_order trade=flooring lang=en
+WORK ORDER WO-4471
+Crew lead: {{PERSON|Quan Vu}}
+Site: {{STREET_ADDRESS|5530 Tchoupitoulas St}}, {{LOCATION|New Orleans}} LA 70115
+On-site contact: {{PERSON|Monique Verdin}}  {{PHONE_NUMBER|(504) 555-0189}}
+GC: {{ORGANIZATION|Toussaint Builders LLC}}
+
+Scope:
+1. Pull carpet + tack strip, bedrooms 2 and 3
+2. Moisture test subfloor (last reading 14%, do not install above 12%)
+3. Install 640 sq ft engineered white oak, nail-down, run parallel to hallway
+4. Reuse existing baseboard, caulk + touch up
+
+Materials staged in garage. Parking on street only, no driveway (fresh sealer).
+
+@@@ id=test-186 kind=estimate trade=painting lang=en
+ESTIMATE E-1093
+Prepared for: Homeowner
+Date: 08/19/2026      Valid for 30 days
+
+Interior repaint - 3 bedrooms + hallway
+Walls: Sherwin-Williams Duration, eggshell, SW 7015 Repose Gray (2 coats)
+Ceilings: flat white (1 coat)
+Trim/doors: semi-gloss Extra White
+
+Prep & patching ............................. $420
+Walls, 3 bedrooms ......................... $1,650
+Hallway + stairwell ........................ $780
+Ceilings .................................... $540
+Trim and 7 doors ........................... $910
+Paint & supplies (approx 9 gal) ............ $612
+--------------------------------------------------
+TOTAL                                       $4,912
+30% deposit to schedule, balance on completion. Furniture moving by others.
+
+@@@ id=test-187 kind=chat trade=tutoring lang=en
+summarize this for my records pls, short:
+
+Session notes - {{PERSON|Zainab}} (grade 10). Parent Mr. {{PERSON|Rahimi}} sat in for the last 15 min. Covered factoring quadratics and the quadratic formula, she still mixes up the sign on b. Assigned p. 212 #1-24 odd. Next session Tuesday 5pm at their house on {{STREET_ADDRESS|88 Ridge Ave}} in {{LOCATION|Evanston}}. Invoice for October goes to {{EMAIL_ADDRESS|rahimi.family@example.com}}. Remember to put {{ORGANIZATION|Summit Path Tutoring}} letterhead on it this time.
+
+@@@ id=test-188 kind=voicemail trade=auto lang=es-en
+Hola buenas, habla {{PERSON|Rogelio Zamora}}, le llamo por la troca, la Silverado del 2019 que dejé ayer en el taller. Quería saber si ya le cambiaron los brake pads y cuánto me va a salir más o menos, porque el otro guy me dijo que también los rotors. Me puede llamar al {{PHONE_NUMBER|504-555-0155}}, después de las cinco porfa porque estoy en el trabajo. Okay gracias, bye.
+
+@@@ id=test-189 kind=work_order trade=appliance lang=en
+WO# 66120
+Unit: Whirlpool WRF555SDFZ French door refrigerator
+Serial: K8240193
+Complaint: fresh food section not cooling, freezer OK (reads 0F)
+Diag: evaporator fan not running, frost pattern even, defrost OK
+Parts used:
+  W10190961 evaporator fan motor ...... $142.50
+  W10295370A water filter (cust req) ... $49.99
+Labor flat rate ......................... $129.00
+Temps reached 37F within 2 hrs of repair.
+Tenant present, signed off. Time in 09:15 / out 10:40.
+
+@@@ id=test-190 kind=email trade=property_mgmt lang=en
+From: {{PERSON|Ursula Nkemelu}} <{{EMAIL_ADDRESS|unkemelu@example.com}}>
+To: Maintenance
+Subject: {{STREET_ADDRESS|1717 W Superior St Unit 3B}} - recurring HVAC complaints
+
+Team,
+
+The tenant in 3B, Mr. {{PERSON|Yeboah}}, has now called three times this month about the unit short-cycling. Please have {{ORGANIZATION|Windy Shore HVAC}} send someone this week rather than another reset over the phone; I'd like a written finding this time, not just "cleared code."
+
+The owner, {{ORGANIZATION|Monarch Lane Properties LLC}}, has approved up to $750 without further sign-off. Anything above that, loop me in first.
+
+Thanks,
+{{PERSON|Ursula}}
+Portfolio Manager
+{{PHONE_NUMBER|312-555-0104}} ext. 22
+
+@@@ id=test-191 kind=sms trade=detailing lang=en
+yo its {{PERSON|Tre}} from {{ORGANIZATION|Velvet Shine Mobile Detail}}, running like 20 min behind, traffic on 65 is crazy. still good for the full interior + hull wax on {{VESSEL_NAME|Night Heron}}? ill bring the extension cord this time
+
+@@@ id=test-192 kind=json trade=hvac lang=en
+{"event": "payment.succeeded", "id": "evt_3PqA8KX2", "amount": 48500, "currency": "usd", "customer": {"name": "{{PERSON|Malik Robinson}}", "email": "{{EMAIL_ADDRESS|malik.robinson88@example.com}}"}, "card": {"number": "{{CREDIT_CARD|4000 0566 5566 5556}}", "exp": "09/29", "brand": "visa"}, "description": "Replace run capacitor + service call", "merchant": "{{ORGANIZATION|Mercer Comfort Systems}}", "invoice": "INV-2026-0918"}
+
+@@@ id=test-193 kind=crm_note trade=cleaning lang=en
+Recurring biweekly, Thursdays AM. 3 bed / 2 bath, approx 1,800 sq ft.
+Prefers fragrance-free products (Seventh Generation only).
+Two cats - keep laundry room door shut.
+Price locked at $165/visit through December.
+Autopay: card ending 5556.
+Do NOT move anything on the office desk. Skip the basement unless asked.
+
+@@@ id=test-194 kind=estimate trade=roofing lang=en
+{{ORGANIZATION|Volunteer State Roofing & Gutter}}
+ESTIMATE #R-2207                    Date: 2026-08-11
+
+Prepared for: {{PERSON|Wendell Okafor}}
+Property: {{STREET_ADDRESS|3092 Sulphur Springs Rd}}, {{LOCATION|Murfreesboro}}, TN 37129
+
+Tear-off 1 layer, approx 28 squares
+GAF Timberline HDZ, color Charcoal ........... $11,480
+Synthetic underlayment + ice & water at valleys .. $1,240
+Ridge vent 42 LF ................................ $588
+Replace 6 sheets OSB (if needed, $78/sheet) ...... $468
+Seamless 6" gutters, 140 LF ................... $1,330
+Dumpster & cleanup ............................. $450
+                                    TOTAL     $15,556
+
+Questions? {{PERSON|Rhett Vance}}, project manager
+{{PHONE_NUMBER|615.555.0122}} / {{EMAIL_ADDRESS|rhett@example.com}}
+
+@@@ id=test-195 kind=chat trade=property_mgmt lang=es-en
+translate to english please, es para mandarle al owner:
+
+"Sr. {{PERSON|Vásquez}}, el plomero vino hoy al {{STREET_ADDRESS|2240 S Throop St Apt 2}} en {{LOCATION|Pilsen}}. La inquilina, {{PERSON|Socorro}}, dice que el agua sigue saliendo café en la mañana. {{PERSON|Memo}} (el plomero) dice que es el water heater, tiene como 15 años, y cobró $210 por la visita. Recomienda cambiarlo, como $1,400 instalado. Me avisa si le damos luz verde."
+
+@@@ id=test-196 kind=chat trade=photography lang=en
+rewrite this so it sounds warmer, its a reply to a bride who was nervous about the timeline:
+
+Hi {{PERSON|Tuyet}}, got your deposit, thanks. Engagement session is set for the 12th, golden hour so plan on 6:15. My second shooter for the wedding will be {{PERSON|Yusuf}}. Final gallery takes 6-8 weeks. The contract from {{ORGANIZATION|Silver Thread Studio}} is in your inbox, sign when you can. Text me at {{PHONE_NUMBER|(615) 555-0170}} with anything.
+
+@@@ id=test-197 kind=chat trade=bookkeeping lang=en
+can you turn this into a clean bullet list I can send my client?
+
+Q3 summary: revenue $84,210, COGS $31,005, payroll $22,440, Square fees $1,912, new truck loan payment $655/mo starting August. Estimated tax payment due September 15, 1099s due January 31. Still need to reconcile the checking account ending 0142 for July and August. Mileage log missing for 3 weeks in July.
+
+@@@ id=test-198 kind=call_note trade=hvac lang=en
+Inbound 9:42a - {{PERSON|Valentina Moreau}} @ {{STREET_ADDRESS|4128 Morningside Dr}}, {{LOCATION|Westerville}}. Heat pump iced over solid, Trane XR15 ~11 yrs. Already flipped breaker off/on. Offered Fri 8-12, she took it. alt # {{PHONE_NUMBER|614 555 0193}}. Neighbor Mr. {{PERSON|Szymanski}} referred her (send him the referral card). Pitched maintenance plan, not interested right now.
+
+@@@ id=test-199 kind=json trade=appliance lang=en
+{"job": {"id": "APL-30017", "type": "repair", "appliance": "Samsung washer WF45R6100AW", "error_code": "4C", "warranty": false}, "customer": {"first_name": "{{PERSON|Obinna}}", "last_name": "{{PERSON|Udeh}}", "phone": "{{PHONE_NUMBER|(614) 555-0108}}", "address": {"line1": "{{STREET_ADDRESS|977 Schrock Rd Apt 14}}", "city": "{{LOCATION|Westerville}}", "zip": "43081"}}, "slot": "2026-02-10T13:00:00-05:00", "notes": "water supply valve may be frozen, unit in unheated garage"}
+
+@@@ id=test-200 kind=invoice trade=catering lang=en
+INVOICE CAT-5560
+Event: corporate lunch, 45 guests - Wednesday, June 3
+PO: 4500118255
+
+BILL TO: Accounts Payable
+
+45  Boxed lunch, assorted sandwiches      $16.50    $742.50
+45  Side salad                             $3.25    $146.25
+3   Cookie platter (dozen x3)             $28.00     $84.00
+2   Iced tea dispenser, 3 gal             $35.00     $70.00
+1   Delivery & setup                      $55.00     $55.00
+                                Subtotal          $1,097.75
+                                Service 20%         $219.55
+                                Tax 9.25%           $121.85
+                                TOTAL             $1,439.15
+
+Paid in full, card ending 5556. EIN 88-1029334. Thank you!
+
+@@@ id=test-201 kind=email trade=handyman lang=en
+Hi {{PERSON|Pauline}},
+
+Here is the W-9 info for our new drywall sub so you can set him up before the first check goes out Friday:
+
+Name: {{PERSON|Thaddeus Reyes}}
+SSN: {{US_SSN|987-65-4326}}
+Mailing: {{STREET_ADDRESS|PO Box 4471}}, {{LOCATION|Baton Rouge}}, LA 70821
+Classification: individual / sole proprietor
+
+He'll be on the two kitchen jobs for {{ORGANIZATION|Ruiz & Sons Handyman}} through the end of the month, $32/hr. Our EIN is 72-1185093 if the form asks for it.
+
+Thanks!
+{{PERSON|Ximena Ruiz}}
+{{PHONE_NUMBER|(504) 555-0140}}
+
+@@@ id=test-202 kind=sms trade=hvac lang=es-en
+buenas tardes el aire no enfria NADA y aqui hace un calor horrible 🥵 my address is {{STREET_ADDRESS|3609 Toulouse St}} en {{LOCATION|Mid-City}}, soy {{PERSON|Yesenia}}. pueden venir hoy?? pago lo que sea
+
+@@@ id=test-203 kind=invoice trade=photography lang=en
+{{ORGANIZATION|Willowbrook Lens Co}}.
+Invoice #PH-0412          Issued 04/02/2026
+
+Bill to:
+{{ORGANIZATION|Mapleton Dental Group}}
+Attn: Dr. {{PERSON|Priya Raman}}
+{{STREET_ADDRESS|1450 Sylvan Ave Suite 210}}
+{{LOCATION|Naperville}}, IL 60540
+
+Staff headshots, on location (9 people) ........ $1,350.00
+Retouching, 9 selects @ $25 ...................... $225.00
+Website banner image, 1 ......................... $150.00
+Travel ............................................ $40.00
+TOTAL DUE ..................................... $1,765.00
+
+Pay by Zelle to {{EMAIL_ADDRESS|billing.willowbrook@example.com}} or check. Due in 15 days.
+
+@@@ id=test-204 kind=sms trade=appliance lang=en
+Your technician is on the way! ETA 25 min. Part #WPW10321304 installed on your last visit is under warranty until 11/2027. Reply STOP to opt out.
+
+@@@ id=test-205 kind=chat trade=property_mgmt lang=en
+can you format this into a friendly welcome message for a new tenant, {{PERSON|Nadia Wolde}}:
+
+property is {{STREET_ADDRESS|620 Old Hickory Blvd Unit 9}}, {{LOCATION|Nashville}}. wifi network PorchGuest5G / password {{ACCESS_CODE|sunnyporch2026}}. front door keypad {{ACCESS_CODE|8842}}. mailbox #14, key in kitchen drawer. trash + recycling go out wednesday night. management company is {{ORGANIZATION|Sterling Oaks Management}}, after-hours maintenance line {{PHONE_NUMBER|615-555-0146}}. rent due 1st, late after the 5th.
+
+@@@ id=test-206 kind=json trade=cleaning lang=en
+[{"contact": "{{PERSON|Rhonda Mayfield}}", "company": "{{ORGANIZATION|Quarry Street Dental}}", "phone": "{{PHONE_NUMBER|312-555-0137}}", "email": "{{EMAIL_ADDRESS|frontdesk.qsd@example.com}}", "service": "nightly office clean", "rate": "$410/wk", "status": "active"}, {"contact": "{{PERSON|Vikram Shah}}", "company": "{{ORGANIZATION|Northpoint Yoga Collective}}", "phone": "{{PHONE_NUMBER|3125550119}}", "email": "{{EMAIL_ADDRESS|vik@example.com}}", "service": "weekly studio clean", "rate": "$180/wk", "status": "trial"}]
+
+@@@ id=test-207 kind=call_note trade=auto lang=en
+Caller asked price for front pads + rotors on a 2015 Camry. Quoted $389 parts and labor. Said they'd call back after checking with their spouse. Told them we close at 5:30 on Saturday. FYI out of OEM rotors until next week, Akebono aftermarket in stock.
+
+@@@ id=test-208 kind=voicemail trade=marine lang=en
+Hey, this is {{PERSON|Wade Thibodeaux}}, I keep the {{VESSEL_NAME|Mardi Gras Mambo}} over at {{LOCATION|Pelican Point Marina}}, slip C-14. The port engine's running rough again since the towboat {{VESSEL_NAME|Miss Tallulah}} waked me pretty hard last weekend, might've sucked up some trash. Twin Yamaha 300s. If y'all can get somebody out before Saturday I'd appreciate it. Call me back at {{PHONE_NUMBER|504.555.0128}}. Thanks.
+
+@@@ id=test-209 kind=crm_note trade=flooring lang=es-en
+Cliente: Sra. {{PERSON|Montoya}}
+Quiere tile en la cocina y el baño, approx 320 sq ft, porcelana 12x24.
+Ya compró el material, está en el garage.
+Dirección: {{STREET_ADDRESS|411 Veterans Memorial Blvd}}, {{LOCATION|Metairie}}
+Su hijo {{PERSON|Toño}} habla inglés, cel {{PHONE_NUMBER|504-555-0172}}
+start date pendiente - ella prefiere después del 15
+quote $2,880 labor only
+
+@@@ id=test-210 kind=work_order trade=marine lang=en
+{{ORGANIZATION|Watermark Marine Services}} - WORK ORDER M-118
+Boat: M/Y "{{VESSEL_NAME|Sea Wren}}" (58' Hatteras)
+Owner: {{PERSON|Raymond Ugwu}}
+Location: {{LOCATION|Riverbend Marina}}, B dock
+Tasks:
+[ ] Replace aft bilge pump (Rule 2000), test float switch
+[ ] Pull and inspect raw water impellers, both mains
+[ ] Check zincs, replace if >50% gone
+[ ] Wash + inspect tender {{VESSEL_NAME|Wee Skiff}}, outboard won't idle
+Captain {{PERSON|Skip}} has the boat keys. Dock box combo {{ACCESS_CODE|7068}}.
+Est. 6 hrs labor @ $135.
+
+@@@ id=test-211 kind=json trade=tutoring lang=en
+{"schedule_id": "SCH-2026-0310", "subject": "SAT Math", "sessions": [{"day": "Monday", "start": "16:00", "end": "17:30"}, {"day": "Thursday", "start": "16:00", "end": "17:30"}], "rate_per_hour": 65, "package": "10-session", "prepaid": true, "payment_method": "card ending 5556", "notes": "student prefers Desmos; focus on systems of equations and word problems"}
+
+@@@ id=test-212 kind=invoice trade=handyman lang=en
+{{ORGANIZATION|Mendoza Fix-It Pros}} | {{PHONE_NUMBER|615 555 0159}} | {{EMAIL_ADDRESS|mendoza.fixit@example.com}}
+
+INVOICE 1187
+Bill to: {{PERSON|Ophelia Sutton}}, {{STREET_ADDRESS|6014 Rosemont Ave}}, {{LOCATION|Louisville}} KY 40219
+
+- Mount 65" TV on brick, conceal wires ...... $225
+- Patch 3 drywall holes, texture, prime ...... $160
+- Replace kitchen faucet (cust supplied Moen) .. $135
+- Misc hardware ............................... $22
+- Trip charge ................................. $70
+Total: $612
+
+Charged to card on file {{CREDIT_CARD|3056 9309 0259 04}} on 06/02/2026. Thank you {{PERSON|Ophelia}}!
+
+@@@ id=test-213 kind=json trade=cleaning lang=en
+{"employee": {"legal_name": "{{PERSON|Nguyen Thi Mai}}", "preferred_name": "{{PERSON|Mai}}", "ssn": "{{US_SSN|900-58-3317}}", "start_date": "2026-03-02", "position": "Cleaning Technician", "pay_rate": 17.5, "home_address": "{{STREET_ADDRESS|2805 Verona Ct}}", "city": "{{LOCATION|Memphis}}", "state": "TN", "emergency_contact": {"name": "{{PERSON|Tran Van Minh}}", "relationship": "brother", "phone": "{{PHONE_NUMBER|615-555-0115}}"}}, "employer": "{{ORGANIZATION|Spruce & Shine Housekeeping LLC}}", "ein": "84-2216109"}
+
+@@@ id=test-214 kind=estimate trade=hvac lang=en
+ESTIMATE HV-3390 - System replacement options
+Prepared for: Homeowner     Visit date: Friday, Sept 25
+
+Existing: 3-ton split, R-22, 19 yrs, compressor grounded.
+
+OPTION A - Good
+  14.3 SEER2 condenser 24ACC636A003 + coil + 80% furnace 59SC5A060E17--14
+  $8,950
+OPTION B - Better
+  16 SEER2 two-stage + variable speed 96% furnace
+  $11,780   (utility rebate approx $400)
+OPTION C - Best
+  Variable speed heat pump + 96% furnace backup, Honeywell T6 Pro thermostat
+  $14,620   (federal credit may apply, consult your tax preparer)
+
+All options: new line set, pad, permit, haul-away, 10-yr parts / 2-yr labor.
+Financing: 0% for 18 months on approved credit. Estimate valid 30 days.
+
+@@@ id=test-215 kind=chat trade=catering lang=en
+summarize this email into 3 bullets for my kitchen lead:
+
+> From: {{PERSON|Zora Whitaker}} <{{EMAIL_ADDRESS|zora.whitaker@example.com}}>
+> Hi {{PERSON|Pierre}}, we'd like to push the rehearsal dinner from 6 to 7pm and add 10 vegetarian plates (so 52 total). Also my uncle {{PERSON|Mortimer}} has a severe tree nut allergy, please no pesto on his plate. The venue coordinator at the {{ORGANIZATION|Sycamore House}} in {{LOCATION|Franklin}} said load-in is through the side door after 4. Thank you so much!!
+
+my company is {{ORGANIZATION|Magnolia & Rye Catering}} if you need it for the header
+
+@@@ id=test-216 kind=email trade=photography lang=es-en
+Hola {{PERSON|Marisela}}!
+
+Muchas gracias por reservar los quince de {{PERSON|Valeria}} con nosotros. Just to confirm: la sesión empieza a las 5pm en {{ORGANIZATION|Salón Las Palmas}} en {{LOCATION|Nashville}}, and we'll do family photos first antes del vals. El depósito de $300 ya está aplicado, el balance de $1,150 se paga una semana antes.
+
+Cualquier pregunta, aquí estoy.
+
+Saludos,
+{{PERSON|Wilfredo Rosales}}
+{{ORGANIZATION|Rosales Foto & Video}}
+{{PHONE_NUMBER|+1 615 555 0161}} · {{EMAIL_ADDRESS|wil.rosales.foto@example.com}}
+
+@@@ id=test-217 kind=sms trade=locksmith lang=en
+locked out of my car at the kroger lot lol 🤦‍♂️ its a 2012 altima, keys on the seat. im {{PERSON|Tavon}}, number is this one. how much n how fast
+
+@@@ id=test-218 kind=voicemail trade=auto lang=en
+Hi, this is a message for the service department. I'm calling about invoice 40213 from last Tuesday, I think I got double charged, my card ending 5556 shows two charges of $214.37. Please give me a call back at the number on the account. Thanks.
+
+@@@ id=test-219 kind=work_order trade=pest lang=en
+WO #P-7781    Quarterly exterior + common areas
+Account: {{ORGANIZATION|Uptown Commons HOA}}
+Site: {{STREET_ADDRESS|4700 N Winthrop Ave}}, {{LOCATION|Chicago}} IL 60640
+Tech: {{PERSON|Moses Olatunji}}
+Gate code {{ACCESS_CODE|2291}} (pedestrian gate on alley side)
+Board contact: {{PERSON|Renata Ortiz-Wolfe}}, {{EMAIL_ADDRESS|board.uptowncommons@example.com}}
+- Bait stations 1-12 checked, #7 and #9 activity, replaced
+- Perimeter spray, foundation 3 ft band
+- Roach monitors trash room: 4 caught, gel bait applied
+- Recommend sealing gap under boiler room door
+Next service: January
+
+@@@ id=test-220 kind=json trade=auto lang=en
+{"ro_number": "RO-77120", "status": "closed", "customer": {"name": "{{PERSON|Yaw Mensah}}", "mobile": "{{PHONE_NUMBER|615.555.0184}}"}, "vehicle": {"year": 2018, "make": "Ford", "model": "F-150", "engine": "3.5L EcoBoost", "odometer": 104552}, "lines": [{"desc": "Timing chain kit", "amount": 860.0}, {"desc": "Oil change", "amount": 79.95}], "payment": {"method": "credit", "card_number": "{{CREDIT_CARD|2223003122003222}}", "amount": 1180.44}, "shop": "{{ORGANIZATION|Westside Wrench Auto}}", "location": "{{LOCATION|Murfreesboro}}"}
+
+@@@ id=test-221 kind=crm_note trade=photography lang=en
+Lead source: Instagram ad. Wedding Sat Oct 17, approx 150 guests. Wants 8 hr coverage + engagement session. Budget around $4,500. Sent pricing PDF v3 + sample album. Follow up Monday if no reply.
+
+@@@ id=test-222 kind=estimate trade=cleaning lang=en
+{{ORGANIZATION|Zesty Clean Co}}.
+Post-construction cleaning estimate
+
+Client: {{ORGANIZATION|Murray & Paxton General Contractors}}
+Attn: {{PERSON|Terrence Paxton}} ({{EMAIL_ADDRESS|tpaxton@example.com}})
+Project: {{STREET_ADDRESS|1301 Union Ave}}, {{LOCATION|Memphis}} - 2-story retail shell, approx 6,200 sq ft
+
+Rough clean (debris, dust, sweep) .......... $0.18/sq ft ... $1,116
+Final clean (windows, fixtures, floors) ..... $0.27/sq ft ... $1,674
+Touch-up clean before owner walkthrough .................... $350
+Total ...................................................... $3,140
+Crew of 4, two days. Lift rental not included.
+
+@@@ id=test-223 kind=call_note trade=appliance lang=es-en
+Llamó doña {{PERSON|Remedios}}, la secadora no calienta, Maytag MEDB765FW, como 8 años. Dice que su yerno {{PERSON|Ulises}} ya le cambió el thermal fuse pero nada. Vive en {{STREET_ADDRESS|1928 S Wood St}}, {{LOCATION|Pilsen}}. Callback {{PHONE_NUMBER|312-555-0196}}, prefiere español. Le dije miércoles en la mañana, probablemente es el heating element, llevar uno.
+
+@@@ id=test-224 kind=chat trade=hvac lang=en
+rewrite as a polite but firm payment reminder email:
+
+customer {{PERSON|Phineas Mwangi}} still owes $1,240 for the condenser swap we did at {{STREET_ADDRESS|8813 Navarre Dr}} in {{LOCATION|Louisville}} on the 3rd. his card {{CREDIT_CARD|4000-0566-5566-5556}} declined twice. we can do a payment plan if he calls. company is {{ORGANIZATION|Thermo Ridge Heating & Air}}, have him reply to {{EMAIL_ADDRESS|ar@example.com}}
+
+@@@ id=test-225 kind=email trade=hvac lang=en
+Subject: Backorder notice - PO 7781-22
+
+Your order for (4) Honeywell T6 Pro thermostats, part TH6220U2000, is on backorder. Current ETA is the week of June 8. The (2) MERV 13 filter cases on the same PO shipped today, tracking in your portal.
+
+If you'd like to substitute the TH6320U2008 at the same price, reply to this message and we will release the order.
+
+Order Desk
+
+@@@ id=test-226 kind=sms trade=moving lang=en
+hi its {{PERSON|Quinn}} w/ {{ORGANIZATION|Straightline Movers}}, confirming truck at {{STREET_ADDRESS|219 Wedgewood Ave}} 8am sat. did the building reserve the elevator? they need our COI, have the mgmt office email {{EMAIL_ADDRESS|coi.requests@example.com}} and we'll send same day
+
+@@@ id=test-227 kind=json trade=property_mgmt lang=en
+{"ticket": "MT-55120", "created": "2026-01-14T08:22:10Z", "property": "{{ORGANIZATION|Willow Creek Apartments}}", "unit": "312", "address": "{{STREET_ADDRESS|9001 Sawmill Pkwy}}", "city": "{{LOCATION|Columbus}}", "issue": "garbage disposal jammed, humming", "tenant": {"name": "{{PERSON|Rashida Ward}}", "phone": "{{PHONE_NUMBER|614-555-0150}}", "email": "{{EMAIL_ADDRESS|rward.apt312@example.com}}"}, "entry_permission": true, "pets": "1 dog", "vendor": "{{ORGANIZATION|Zenith Handyman Co}}", "priority": "normal"}
+
+@@@ id=test-228 kind=work_order trade=cleaning lang=en
+TURNOVER CLEAN - 2BR/1BA
+Checklist:
+[ ] Fridge interior + drawers
+[ ] Oven (self-clean NOT working, do by hand)
+[ ] Baseboards all rooms
+[ ] Blinds wipe-down
+[ ] Bathroom grout spot treatment
+Supplies: 2x Bona, 1x Bar Keepers Friend, magic erasers
+Time budget: 4.5 hrs. Lockbox on front rail, code from the property manager the morning of.
+Photos before/after required for deposit dispute file.
+
+@@@ id=test-229 kind=email trade=property_mgmt lang=en
+To: {{EMAIL_ADDRESS|leasing.parkline@example.com}}
+Subject: Rental application - Unit 5
+
+Hello,
+
+I'd like to apply for the 2-bedroom you have listed. My information for the credit and background check:
+
+Full name: {{PERSON|Seraphina Okoro}}
+SSN: {{US_SSN|987 65 4326}}
+Current address: {{STREET_ADDRESS|540 Ziegler Rd Apt 3}}, {{LOCATION|Franklin}}, TN 37064
+Employer: {{ORGANIZATION|Mosaic Pediatric Therapy}}, 3 years
+Phone: {{PHONE_NUMBER|615-555-0102}}
+
+I understand {{ORGANIZATION|Parkline Residential}} charges a $45 application fee and I'm happy to pay it online. Please let me know if you need pay stubs.
+
+Thank you,
+{{PERSON|Seraphina}}
+
+@@@ id=test-230 kind=sms trade=handyman lang=es-en
+oye {{PERSON|Mateo}} mañana necesito que pases por la casa de la señora {{PERSON|Pilar}}, {{STREET_ADDRESS|744 Sumner St}} en {{LOCATION|Baton Rouge}}. lleva el caulk y la plywood de 3/4. el gate code es {{ACCESS_CODE|4815}}, ella no va a estar
+
+@@@ id=test-231 kind=invoice trade=detailing lang=en
+INVOICE D-2219
+Service date: Saturday 07/11
+
+Ceramic coating package - midsize SUV
+  Paint decontamination + clay ............. $120
+  1-step polish ............................ $280
+  Gtechniq Crystal Serum Light, 2 layers ... $450
+  Wheel faces + calipers coat .............. $95
+  Glass coating, all windows ............... $60
+Subtotal ................................. $1,005
+Discount (returning customer 10%) ......... -$100.50
+TOTAL .................................... $904.50
+
+Bill To: ________________
+Paid: cash. Coating warranty 2 years with annual maintenance wash.
+
+@@@ id=test-232 kind=chat trade=flooring lang=en
+can you make this into a checklist for my crew for tomorrow?
+
+job is the {{PERSON|Wójcik}} residence, {{STREET_ADDRESS|1550 Raymond Ave}}, {{LOCATION|Oak Park}}. homeowner {{PERSON|Zofia}} works from home so keep it quiet 12-1 (she has calls). finish the hallway hardwood refinish - screen and recoat with Bona Traffic HD, 2 coats, 3 hrs between. tape off the radiator pipes. {{PERSON|Mikolaj}} bring the edger, the old one is at the shop. text me photos when the first coat is down

@@ -21,8 +21,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import APP_ID, __version__
+from .config import accuracy_mode
 from .core import MappingStore, restore, scrub
-from .engine import LocalEngine, make_engine
+from .engine import ACCURACY_HEADER, LocalEngine, make_engine
 from .errors import BlockedError, PiiError
 from .extract import extract_bytes
 
@@ -65,6 +66,11 @@ class AppState:
             raise BlockedError((self.engine_error or {}).get("detail", "engine not ready"), extra={"analyzer": "DOWN"})
         return self.engine
 
+    def accuracy(self) -> str:
+        """What this server's detection provides; stamped on every response so http clients never downgrade."""
+        acc = getattr(self.engine, "accuracy", None) or self.cfg.get("accuracy") or "standard"
+        return str(acc).lower()
+
     def shutdown(self):
         for srv in self.servers:
             threading.Thread(target=srv.shutdown, daemon=True).start()
@@ -94,6 +100,7 @@ def _make_handler(state: AppState, mode: str):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(ACCURACY_HEADER, state.accuracy())
             if ctype.startswith("text/html"):
                 self.send_header("Content-Security-Policy",
                                  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -120,11 +127,15 @@ def _make_handler(state: AppState, mode: str):
                 return self._json(403, {"error": "forbidden host"})
             path = self.path.split("?", 1)[0]
             if path == "/health":
+                if "application/json" in (self.headers.get("Accept") or "").lower():
+                    return self._json(200, {"status": "up", "app": APP_ID, "version": __version__,
+                                            "accuracy": state.accuracy(),
+                                            "ready": state.ready.is_set() and not state.engine_error})
                 return self._send(200, b"Presidio Analyzer service is up", "text/plain; charset=utf-8")
             if path == "/v2/status" and state.scrubber is not None:
                 ready = state.ready.is_set() and not state.engine_error
-                return self._json(200 if ready else 503, {**state.scrubber.status(), "ready": ready,
-                                                          "error": state.engine_error})
+                return self._json(200 if ready else 503, {**state.scrubber.status(), "accuracy": state.accuracy(),
+                                                          "ready": ready, "error": state.engine_error})
             if mode == "ui":
                 if path in ("/", "/index.html"):
                     return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
@@ -190,7 +201,7 @@ def _make_handler(state: AppState, mode: str):
             return {
                 "app": APP_ID, "version": __version__, "ready": state.ready.is_set() and not state.engine_error,
                 "loading": not state.ready.is_set(), "error": state.engine_error,
-                "engine": engine.describe() if engine else None,
+                "engine": engine.describe() if engine else None, "accuracy": state.accuracy(),
                 "mapping_dir": str(state.store.dir),
                 "ttl_hours": state.cfg.get("mapping_ttl_hours"),
             }
@@ -225,12 +236,36 @@ def _make_handler(state: AppState, mode: str):
     return Handler
 
 
-def _existing_instance(port: int) -> bool:
+def _instance_status(port: int, path: str, timeout: float = 1.5) -> dict | None:
+    """Status JSON of a presidio-pii instance on this port, or None if none is running there."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=1) as resp:
-            return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:  # 503 while warming still means "ours"
+        try:
+            data = json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            return None
     except Exception:
-        return False
+        return None
+    return data if isinstance(data, dict) and data.get("app") == APP_ID else None
+
+
+def _existing_instance(port: int) -> bool:
+    return _instance_status(port, "/api/status", timeout=1) is not None
+
+
+def _require_same_accuracy(cfg: dict, status: dict, what: str, port: int) -> None:
+    """Reusing a running instance is only safe if it detects with the accuracy asked for."""
+    wanted = accuracy_mode(cfg)
+    running = status.get("accuracy")
+    if running != wanted:
+        raise BlockedError(
+            f"A presidio-pii {what} is already running on port {port} with accuracy "
+            f"{running or 'unknown (older version)'}, but {wanted} was requested. Stop it first "
+            f"(Ctrl+C in its terminal, close its window, or end the process; if autostart is on, run "
+            f"`presidio-pii autostart disable` too), or use another port.",
+            extra={"accuracy": wanted, "running_accuracy": running, "port": port})
 
 
 def open_window(url: str) -> None:
@@ -258,7 +293,9 @@ def open_window(url: str) -> None:
 
 def run_ui(cfg: dict, store: MappingStore, *, port: int = 8765, open_browser: bool = True,
            idle_exit: float = 0, backend: str | None = None, log=print) -> int:
-    if _existing_instance(port):
+    running = _instance_status(port, "/api/status", timeout=1)
+    if running is not None:
+        _require_same_accuracy(cfg, running, "app", port)
         log(f"Already running at http://127.0.0.1:{port}/")
         if open_browser:
             open_window(f"http://127.0.0.1:{port}/")
@@ -333,16 +370,7 @@ def run_serve(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", analyz
 
 
 def gateway_running(port: int) -> bool:
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/v2/status", timeout=1.5) as resp:
-            return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
-    except urllib.error.HTTPError as exc:  # 503 while warming still means "ours"
-        try:
-            return json.loads(exc.read().decode("utf-8")).get("app") == APP_ID
-        except Exception:
-            return False
-    except Exception:
-        return False
+    return _instance_status(port, "/v2/status") is not None
 
 
 def run_gateway(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", port: int | None = None,
@@ -355,7 +383,9 @@ def run_gateway(cfg: dict, store: MappingStore, *, host: str = "127.0.0.1", port
     gw = cfg.get("gateway") or {}
     port = int(port if port is not None else gw.get("port", 5002))
     proxy_port = int(proxy_port if proxy_port is not None else gw.get("proxy_port", 8787))
-    if gateway_running(port):
+    running = _instance_status(port, "/v2/status")
+    if running is not None:
+        _require_same_accuracy(cfg, running, "gateway", port)
         log(f"presidio-pii gateway already running on {host}:{port}")
         return 0
 

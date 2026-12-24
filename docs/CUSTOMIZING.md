@@ -18,6 +18,8 @@ This guide is for forks. It shows where things live and how to make the usual ch
 | `src/presidio_pii/proxy.py` | Reverse proxy for LLM APIs, including streaming (SSE) restore. Standard library only |
 | `src/presidio_pii/web.py` | HTTP servers: desktop UI API, Presidio-compatible REST (`serve`), gateway `/v2` API |
 | `src/presidio_pii/static/index.html` | The desktop UI page |
+| `src/presidio_pii/bench.py`, `bench_data/` | Fictional labelled benchmark and scorer |
+| `src/presidio_pii/verify.py` | Leak test against a fake provider |
 | `src/presidio_pii/extract.py` | Text extraction from PDF, DOCX and plain-text files |
 | `src/presidio_pii/install.py` | Hermes plugin install and login autostart |
 | `src/presidio_pii/hermes_plugin/` | Optional Hermes Agent plugin. Standard library only; talks to the gateway API |
@@ -65,6 +67,21 @@ Add a test in `tests/test_engine_e2e.py` with fictional sample data.
 | `blocked_entity_types` | Never scrub a type |
 | `allow_list` | Never scrub specific strings or regexes (product names, your own company) |
 | `gateway.skip_entity_types` | Types left alone in proxy and API mode only |
+
+### Tune high accuracy
+
+These keys live under `gliner` in your config and apply only with `"accuracy": "high"`:
+
+| Key | Use it for |
+|---|---|
+| `threshold` | Above 0 and below 1. Raise it to cut false positives |
+| `labels` | Map of GLiNER label to entity type. Add your own, or set one to `null` to remove it |
+| `window_words`, `overlap_words` | How long text is split. The model silently ignores text past its limit, so keep the overlap |
+| `model`, `revision` | A Hugging Face model ID and full commit hash. Run `presidio-pii models download` after changing them |
+
+`min_scores` does not apply to GLiNER results. In high accuracy, overlapping detections merge into one span. `PRESIDIO_PII_MODELS_DIR` changes where models are stored.
+
+Measure every change with `presidio-pii bench --split dev`. Keep the `test` split for final numbers. See [BENCHMARK.md](BENCHMARK.md).
 
 ### Another language or model
 

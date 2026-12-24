@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -44,10 +46,97 @@ def mapping_dir() -> Path:
     return data_dir() / "mappings"
 
 
+def models_dir() -> Path:
+    """Where downloaded detection models live. PRESIDIO_PII_MODELS_DIR overrides."""
+    env = os.environ.get("PRESIDIO_PII_MODELS_DIR")
+    if env:
+        return Path(env).expanduser()
+    return data_dir() / "models"
+
+
+ACCURACY_MODES = ("standard", "high")
+
+
+def accuracy_mode(cfg: dict) -> str:
+    """The configured accuracy mode: "standard" (Presidio only, default) or "high" (Presidio + GLiNER).
+    A missing key means standard; an explicit null or any other value is an error."""
+    if "accuracy" not in cfg:
+        return "standard"
+    value = cfg["accuracy"]
+    mode = value.strip().lower() if isinstance(value, str) else None
+    if mode not in ACCURACY_MODES:
+        from .errors import PiiError
+
+        raise PiiError(f"Unknown accuracy {value!r} (use standard or high)")
+    return mode
+
+
+_MERGED = "_merged"  # marks a gliner block that already contains the bundled defaults
+
+
+def gliner_config(cfg: dict) -> dict:
+    """The effective `gliner` block. load_config merges the bundled defaults once and marks the block;
+    a hand-built block (no mark) is merged with the defaults here. Labels set to null stay removed."""
+    block = cfg.get("gliner") or {}
+    if block.get(_MERGED):
+        return copy.deepcopy(block)
+    with open(_DEFAULT_FILE, encoding="utf-8") as fh:
+        base = {"gliner": json.load(fh).get("gliner", {})}
+    return _merge(base, {"gliner": block})["gliner"]
+
+
+_ENTITY_TYPE_RE = re.compile(r"[A-Z][A-Z0-9_]*")
+
+
+def validate_gliner(g: dict) -> dict:
+    """Raise PiiError unless threshold is a finite number in (0, 1), the window settings are integers
+    with 0 < overlap_words < window_words, and labels map non-empty names to ENTITY_TYPE names."""
+    from .errors import PiiError
+
+    def _number(key):
+        v = g.get(key)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise PiiError(f"gliner.{key} must be a number, got {v!r}")
+        return v
+
+    def _int(key):
+        v = g.get(key)
+        if isinstance(v, bool) or not isinstance(v, int):
+            raise PiiError(f"gliner.{key} must be a whole number, got {v!r}")
+        return v
+
+    if not 0 < _number("threshold") < 1:  # 1 would silently disable GLiNER
+        raise PiiError(f"gliner.threshold must be above 0 and below 1, got {g.get('threshold')!r}")
+    window, overlap = _int("window_words"), _int("overlap_words")
+    if not 0 < overlap < window:
+        raise PiiError("gliner.overlap_words must be positive and smaller than gliner.window_words")
+    labels = g.get("labels")
+    if not isinstance(labels, dict) or not labels:
+        raise PiiError("gliner.labels must be a non-empty map of label -> entity type")
+    for label, etype in labels.items():
+        if not isinstance(label, str) or not label.strip():
+            raise PiiError(f"gliner.labels has an empty label: {label!r}")
+        if not isinstance(etype, str) or not _ENTITY_TYPE_RE.fullmatch(etype):
+            raise PiiError(f"gliner.labels[{label!r}] must be an entity type such as PERSON, got {etype!r}")
+    return g
+
+
 def _merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
     for key, value in override.items():
-        if key in ("min_scores", "gateway") and isinstance(value, dict):
+        if key == "gliner" and isinstance(value, dict):
+            target = out.setdefault(key, {})
+            for k, v in value.items():  # gliner.labels merges too; a null label removes it
+                if k == "labels" and isinstance(v, dict):
+                    labels = target.setdefault("labels", {})
+                    for label, etype in v.items():
+                        if etype is None:
+                            labels.pop(label, None)
+                        else:
+                            labels[label] = etype
+                elif not k.startswith("_"):
+                    target[k] = copy.deepcopy(v)
+        elif key in ("min_scores", "gateway") and isinstance(value, dict):
             target = out.setdefault(key, {})
             for k, v in value.items():  # gateway.upstreams merges too; other gateway keys replace
                 if k == "upstreams" and isinstance(v, dict):
@@ -133,6 +222,15 @@ def load_config(path: str | os.PathLike | None = None, presets: list[str] | None
         cfg["backend"] = os.environ["PRESIDIO_PII_BACKEND"]
     if os.environ.get("PRESIDIO_PII_MODEL"):
         cfg["spacy_model"] = os.environ["PRESIDIO_PII_MODEL"]
+    if os.environ.get("PRESIDIO_PII_ACCURACY"):
+        cfg["accuracy"] = os.environ["PRESIDIO_PII_ACCURACY"]
+    cfg["accuracy"] = accuracy_mode(cfg)  # raises PiiError on anything but standard/high (null too)
+    # cfg started from the bundled defaults, so its gliner block is already merged: mark it, never re-merge
+    # (re-merging would bring back labels the user removed with null).
+    block = cfg.get("gliner") if isinstance(cfg.get("gliner"), dict) else gliner_config({})
+    cfg["gliner"] = {**block, _MERGED: True}
+    if cfg["accuracy"] == "high":
+        validate_gliner(cfg["gliner"])
 
     cfg["_sources"] = sources
     return cfg
