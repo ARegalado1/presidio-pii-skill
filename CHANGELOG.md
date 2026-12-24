@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-24)
 
 ### Added
 
@@ -12,6 +12,7 @@
 
 - In text longer than 100,000 characters, a value on the boundary between two analysed pieces could be only partly hidden or missed. The pieces now overlap, every detection from every piece is kept, and where the pieces overlap, overlapping detections of the same type are joined into one.
 - Text that already contained a token such as `[PERSON_1]` or `PERSON_1` could be restored with the wrong value. Token numbers found in the input are no longer handed out in that session, including in later scrubs; the highest number per token type is saved in the session's mapping file.
+- Scrubs running at the same time under one session name could overwrite each other's records, so a restore could return the wrong value. They now take turns.
 - Detection no longer tries to download the public suffix list or a missing spaCy model.
 - Analysis errors and their tracebacks no longer include the underlying exception text, which could contain input. They name the exception type only, plus the HTTP status or network error type for a remote analyzer.
 

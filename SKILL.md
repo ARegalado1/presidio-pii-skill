@@ -1,6 +1,6 @@
 ---
 name: presidio-pii
-version: 2.0.0
+version: 2.1.0
 description: Local PII protection for AI agents. Scrub customer data before model use, then restore it before delivery. Fail-closed.
 ---
 
